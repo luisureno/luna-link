@@ -2,30 +2,31 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { MapPin, PlusCircle, List, Fuel, X, ChevronDown, ChevronUp, Download, Send, Navigation } from 'lucide-react'
+import { MapPin, PlusCircle, List, Fuel, X, ChevronDown, ChevronUp, Download } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import type { AccountType } from '@/types'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { DayStartModal } from '@/components/DayStartModal'
-import type { LoadTicket, CheckIn, PreTripInspection, FuelLog, Dispatch } from '@/types'
-import { formatDate, mapsUrl } from '@/lib/format'
+import type { LoadTicket, CheckIn, PreTripInspection, FuelLog } from '@/types'
+import { formatDate, localToday, startOfToday } from '@/lib/format'
+import { StopList, toDriverStops, type DriverStop } from '@/components/driver/StopList'
 import { AppLoader } from '@/components/AppLoader'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { useLanguage } from '@/context/LanguageContext'
 
 export default function DriverTodayPage() {
   const { profile, accountType, loading: authLoading } = useAuth()
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const isSolo = accountType === 'solo'
   const supabase = useMemo(() => createClient(), [])
-  const today = new Date().toISOString().split('T')[0]
+  const today = localToday()
 
   const [tickets, setTickets] = useState<LoadTicket[]>([])
   const [lastCheckIn, setLastCheckIn] = useState<CheckIn | null>(null)
   const [inspection, setInspection] = useState<PreTripInspection | null | undefined>(undefined)
   const [fuelToday, setFuelToday] = useState<FuelLog[]>([])
-  const [dispatches, setDispatches] = useState<(Dispatch & { clients: { name: string } | null })[]>([])
+  const [dispatches, setDispatches] = useState<DriverStop[]>([])
 
   const [loading, setLoading] = useState(true)
   const [inspectionDismissed, setInspectionDismissed] = useState(() => {
@@ -78,30 +79,30 @@ export default function DriverTodayPage() {
         .from('load_tickets')
         .select('*')
         .eq('driver_id', id)
-        .gte('submitted_at', `${today}T00:00:00`)
+        .gte('submitted_at', startOfToday())
         .order('submitted_at', { ascending: false }),
       supabase
         .from('check_ins')
         .select('*')
         .eq('driver_id', id)
-        .gte('checked_in_at', `${today}T00:00:00`)
+        .gte('checked_in_at', startOfToday())
         .order('checked_in_at', { ascending: false })
         .limit(1),
       supabase
         .from('pre_trip_inspections')
         .select('*')
         .eq('driver_id', id)
-        .gte('inspected_at', `${today}T00:00:00`)
+        .gte('inspected_at', startOfToday())
         .order('inspected_at', { ascending: false })
         .limit(1),
       supabase
         .from('fuel_logs')
         .select('*')
         .eq('driver_id', id)
-        .gte('logged_at', `${today}T00:00:00`),
+        .gte('logged_at', startOfToday()),
       supabase
         .from('dispatch_assignments')
-        .select('dispatches!inner(*, clients(name))')
+        .select('status, dispatches!inner(*, clients(name))')
         .eq('driver_id', id)
         .eq('dispatches.scheduled_date', today)
         .in('dispatches.status', ['pending', 'active']),
@@ -111,8 +112,7 @@ export default function DriverTodayPage() {
     setLastCheckIn((checkInsRes.data ?? [])[0] ?? null)
     setInspection((inspectionRes.data ?? [])[0] ?? null)
     setFuelToday((fuelRes as { data: FuelLog[] }).data ?? [])
-    const dispatchRows = (dispatchRes.data ?? []).map((r: any) => r.dispatches).filter(Boolean)
-    setDispatches(dispatchRows)
+    setDispatches(toDriverStops(dispatchRes.data))
 
     setLoading(false)
   }
@@ -158,8 +158,11 @@ export default function DriverTodayPage() {
     <div className="p-4 pb-28 space-y-4">
       {/* Welcome header */}
       <div>
-        <p className="text-xs text-gray-400 uppercase tracking-wide font-medium">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-        <h1 className="text-2xl font-bold text-gray-900">{greeting}, {firstName}</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-1px] text-ink">{greeting}, {firstName}</h1>
+        <div className="mt-1 flex items-center gap-2.5">
+          <span aria-hidden className="h-[5px] w-7 rounded-[3px] bg-accent" />
+          <p className="text-[17px] text-muted">{new Date().toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long' })}, {formatDate(new Date())}</p>
+        </div>
         {isSolo && companyName && (
           <p className="text-sm text-gray-500 mt-0.5">{companyName}</p>
         )}
@@ -205,6 +208,13 @@ export default function DriverTodayPage() {
         </div>
       )}
 
+      {!isSolo && dispatches.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-2xl font-extrabold tracking-[-0.5px] text-ink">{t('stop.yourStops')}</h2>
+          <StopList stops={dispatches} />
+        </section>
+      )}
+
       {/* Status pill */}
       {!isSolo && (
         <div className="flex items-center gap-2">
@@ -246,75 +256,6 @@ export default function DriverTodayPage() {
           <span className="text-sm font-semibold text-gray-700">{t('action.logFuel')}</span>
         </Link>
       </div>
-
-      {/* Dispatches */}
-      {!isSolo && dispatches.length > 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2">
-            <Send size={13} className="text-gray-500" />
-            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-              {dispatches.length === 1 ? 'Your Dispatch Today' : `Your Dispatches Today — ${dispatches.length}`}
-            </p>
-          </div>
-          <div className="divide-y divide-gray-100">
-            {dispatches.map(d => (
-              <div key={d.id} className="px-4 py-3 space-y-2">
-                <div>
-                  <p className="text-base font-semibold text-gray-900">{d.clients?.name ?? d.client_name ?? 'Client'}</p>
-                  {d.scheduled_time && (
-                    <p className="text-xs text-gray-500 mt-0.5">Arrival {d.scheduled_time.slice(0, 5)}</p>
-                  )}
-                </div>
-
-                {d.job_site_address && (
-                  <a
-                    href={mapsUrl(d.job_site_address)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-start gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 active:bg-gray-100"
-                  >
-                    <Navigation size={14} className="text-gray-700 mt-0.5 flex-shrink-0" />
-                    <span className="text-sm text-gray-900 flex-1">{d.job_site_address}</span>
-                    <span className="text-xs text-gray-500 font-medium flex-shrink-0">Open</span>
-                  </a>
-                )}
-
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                  {d.material_type && (
-                    <div><span className="text-gray-400">Hauling </span><span className="text-gray-900 font-medium">{d.material_type}</span></div>
-                  )}
-                  {d.billing_type && (
-                    <div>
-                      <span className="text-gray-400">Billing </span>
-                      <span className="text-gray-900 font-medium">
-                        {d.billing_type === 'per_load'
-                          ? `Per load${d.hours_per_load ? ` · ${d.hours_per_load} hrs guaranteed` : ''}`
-                          : 'Per hour'}
-                      </span>
-                    </div>
-                  )}
-                  {d.po_number && (
-                    <div><span className="text-gray-400">PO# </span><span className="text-gray-900 font-medium">{d.po_number}</span></div>
-                  )}
-                </div>
-
-                {d.notes && (
-                  <p className="text-xs text-gray-600 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
-                    <span className="font-medium text-amber-900">Note: </span>{d.notes}
-                  </p>
-                )}
-
-                <Link
-                  href={`/driver/ticket?dispatch=${d.id}`}
-                  className="block text-center py-2.5 bg-[#1a1a1a] text-white rounded-lg text-sm font-semibold hover:opacity-90"
-                >
-                  Start Load
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Today's Logs */}
       <div>

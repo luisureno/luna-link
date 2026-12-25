@@ -10,10 +10,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <LanguageProvider>
       <div className="flex h-full min-h-screen">
         <Sidebar />
-        <main className="flex-1 md:ml-60 min-h-screen bg-[#F8F7F5] pt-[72px] md:pt-0">
+        <main className="flex-1 min-w-0 md:ml-[248px] min-h-screen bg-page pt-[72px] md:pt-0">
           <DemoBanner />
           <TrialBanner billingHref="/dashboard/settings/billing" />
-          <div className="p-4 md:p-6">
+          <div className="p-4 md:px-10 md:py-9">
             <FleetAuthGuard>{children}</FleetAuthGuard>
           </div>
         </main>

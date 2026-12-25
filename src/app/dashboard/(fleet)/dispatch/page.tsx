@@ -7,8 +7,9 @@ import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { primaryButton } from '@/components/ui/buttons'
 import type { Dispatch, Client, User } from '@/types'
-import { formatDate, mapsUrl } from '@/lib/format'
+import { formatDate, localToday, mapsUrl } from '@/lib/format'
 import { AppLoader } from '@/components/AppLoader'
 
 const MATERIALS = [
@@ -44,7 +45,7 @@ export default function DispatchPage() {
 
   const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<DispatchForm>({
     defaultValues: {
-      scheduled_date: new Date().toISOString().split('T')[0],
+      scheduled_date: localToday(),
       billing_type: 'per_load',
     }
   })
@@ -54,11 +55,16 @@ export default function DispatchPage() {
   useEffect(() => {
     if (!profile?.company_id) return
     loadData()
+    // The "New job" button on Today opens the form straight away
+    if (new URLSearchParams(window.location.search).has('new')) {
+      setShowModal(true)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
   }, [profile?.company_id])
 
   async function loadData() {
     const cid = profile!.company_id
-    const today = new Date().toISOString().split('T')[0]
+    const today = localToday()
 
     const [dispatchesRes, clientsRes, driversRes] = await Promise.all([
       supabase.from('dispatches').select('*, clients(*)').eq('company_id', cid).gte('scheduled_date', today).neq('status', 'cancelled').order('scheduled_date'),
@@ -118,7 +124,7 @@ export default function DispatchPage() {
     }).select().single()
 
     if (dispatchError || !dispatch) {
-      setFormError(dispatchError?.message ?? 'Failed to send dispatch. Try again.')
+      setFormError(dispatchError?.message ?? 'The job did not save. Try again.')
       setSubmitting(false)
       return
     }
@@ -128,7 +134,7 @@ export default function DispatchPage() {
     )
 
     setShowModal(false)
-    reset({ scheduled_date: new Date().toISOString().split('T')[0], billing_type: 'per_load' })
+    reset({ scheduled_date: localToday(), billing_type: 'per_load' })
     setSelectedDrivers([])
     setClientMode('new')
     setNewClientName('')
@@ -138,7 +144,7 @@ export default function DispatchPage() {
   }
 
   async function cancelDispatch(id: string) {
-    if (!confirm('Cancel this dispatch? The driver will no longer see it.')) return
+    if (!confirm('Cancel this job? The driver will no longer see it.')) return
     await supabase.from('dispatches').update({ status: 'cancelled' }).eq('id', id)
     await loadData()
   }
@@ -148,11 +154,11 @@ export default function DispatchPage() {
   return (
     <div>
       <PageHeader
-        title="Dispatch"
+        title="Jobs"
         subtitle="Send jobs to drivers"
         action={
-          <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800">
-            <Plus size={16} /> New Dispatch
+          <button onClick={() => setShowModal(true)} className={primaryButton}>
+            <Plus size={22} /> New job
           </button>
         }
       />
@@ -160,7 +166,7 @@ export default function DispatchPage() {
       <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
         {dispatches.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-gray-500 text-sm">No dispatches yet. Create your first dispatch above.</p>
+            <p className="text-gray-500 text-sm">No jobs yet. Tap New job to add one.</p>
           </div>
         ) : (
           <>
@@ -192,7 +198,7 @@ export default function DispatchPage() {
                       <button
                         onClick={() => cancelDispatch(d.id)}
                         className="p-1 text-gray-400 hover:text-red-600"
-                        title="Cancel dispatch"
+                        title="Cancel job" aria-label="Cancel job"
                       >
                         <X size={16} />
                       </button>
@@ -239,7 +245,7 @@ export default function DispatchPage() {
                         <button
                           onClick={() => cancelDispatch(d.id)}
                           className="p-1 text-gray-400 hover:text-red-600"
-                          title="Cancel dispatch"
+                          title="Cancel job" aria-label="Cancel job"
                         >
                           <X size={14} />
                         </button>
@@ -258,7 +264,7 @@ export default function DispatchPage() {
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
           <div className="bg-white rounded-t-2xl sm:rounded-lg w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-base font-medium">New Dispatch</h2>
+              <h2 className="text-base font-medium">New job</h2>
               <button onClick={() => { setShowModal(false); setFormError('') }} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
             </div>
 
@@ -398,7 +404,7 @@ export default function DispatchPage() {
               <div className="flex gap-3 pt-2 pb-safe">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">Cancel</button>
                 <button type="submit" disabled={submitting || selectedDrivers.length === 0} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
-                  {submitting ? 'Sending…' : 'Send Dispatch'}
+                  {submitting ? 'Sending…' : 'Send to driver'}
                 </button>
               </div>
             </form>

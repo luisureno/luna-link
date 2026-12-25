@@ -49,7 +49,7 @@ export default function SoloLayout({ children }: { children: React.ReactNode }) 
 
   if (loading || !profile || !guardChecked) {
     return (
-      <div className="min-h-screen bg-[#F8F7F5]">
+      <div className="min-h-screen bg-page">
         <AppLoader />
       </div>
     )
@@ -59,7 +59,7 @@ export default function SoloLayout({ children }: { children: React.ReactNode }) 
     <LanguageProvider>
       <div className="flex h-full min-h-screen">
         <Sidebar />
-        <main className="flex-1 md:ml-60 min-h-screen bg-[#F8F7F5] pt-[72px] md:pt-0 pb-28 md:pb-6">
+        <main className="flex-1 min-w-0 md:ml-[248px] min-h-screen bg-page pt-[72px] md:pt-0 pb-28 md:pb-6">
           <DemoBanner />
           <TrialBanner billingHref="/dashboard/solo/settings/billing" />
           <div className="max-w-3xl w-full mx-auto p-4 md:p-6">{children}</div>

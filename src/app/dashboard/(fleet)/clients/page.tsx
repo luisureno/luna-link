@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { primaryButton } from '@/components/ui/buttons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { Client } from '@/types'
 import { AppLoader } from '@/components/AppLoader'
@@ -89,8 +90,8 @@ export default function ClientsPage() {
   return (
     <div>
       <PageHeader
-        title="Clients"
-        subtitle="Companies you haul for"
+        title="Customers"
+        subtitle="People and companies you work for"
         action={
           selectedIds.size > 0 ? (
             <button
@@ -101,8 +102,8 @@ export default function ClientsPage() {
               <Trash2 size={16} /> {deleting ? 'Deleting…' : `Delete ${selectedIds.size}`}
             </button>
           ) : (
-            <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800">
-              <Plus size={16} /> Add Client
+            <button onClick={() => setShowModal(true)} className={primaryButton}>
+              <Plus size={22} /> Add customer
             </button>
           )
         }
@@ -197,7 +198,7 @@ export default function ClientsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
           <div className="bg-white rounded-t-2xl sm:rounded-lg w-full sm:max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-base font-medium">Add Client</h2>
+              <h2 className="text-base font-medium">Add customer</h2>
               <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
             </div>
             <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
@@ -225,7 +226,7 @@ export default function ClientsPage() {
               <div className="flex gap-3 pt-2 pb-safe">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium">Cancel</button>
                 <button type="submit" disabled={submitting} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
-                  {submitting ? 'Saving...' : 'Add Client'}
+                  {submitting ? 'Saving...' : 'Add customer'}
                 </button>
               </div>
             </form>

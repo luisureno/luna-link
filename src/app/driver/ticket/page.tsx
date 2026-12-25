@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { enqueue, getPendingCount } from '@/lib/offline-queue'
 import type { Dispatch, DispatchAssignment } from '@/types'
+import { localToday } from '@/lib/format'
 import { AppLoader } from '@/components/AppLoader'
 
 type EntryPath = 'scan_tag' | 'scan_invoice' | 'manual' | null
@@ -93,7 +94,7 @@ export default function TicketPage() {
   const searchParams = useSearchParams()
   const dispatchIdParam = searchParams.get('dispatch')
   const homePath = accountType === 'solo' ? '/dashboard/solo' : '/driver'
-  const today = new Date().toISOString().split('T')[0]
+  const today = localToday()
   const fileInputRef = useRef<HTMLInputElement>(null) // fallback for manual retake in form
 
   const [dispatches, setDispatches] = useState<DispatchFull[]>([])
@@ -416,7 +417,7 @@ export default function TicketPage() {
         )}
         <div className="flex gap-3 mt-8 w-full max-w-xs">
           <button onClick={resetForAnother} className="flex-1 py-3 border border-gray-300 rounded-lg text-sm font-medium">Submit Another</button>
-          <button onClick={() => router.push(homePath)} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded-lg text-sm font-medium">Back to Today</button>
+          <button onClick={() => router.push(dispatchIdParam ? `/driver/stop/${dispatchIdParam}` : homePath)} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded-lg text-sm font-medium">{dispatchIdParam ? 'Back to the stop' : 'Back to Today'}</button>
         </div>
       </div>
     )

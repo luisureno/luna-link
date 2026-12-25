@@ -5,6 +5,7 @@ import { Plus, FileSpreadsheet, AlertTriangle, CheckCircle2, Clock, Copy, Check,
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { primaryButton } from '@/components/ui/buttons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { QuickBooksWaitlistButton } from '@/components/QuickBooksWaitlistButton'
@@ -143,16 +144,16 @@ export default function InvoicesPage() {
   return (
     <div>
       <PageHeader
-        title="Invoices"
-        subtitle={accountType === 'solo' ? 'Generate and track client invoices' : 'Generate and track client invoices and payroll'}
+        title="Billing"
+        subtitle="Send invoices and see who has paid"
         action={
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <QuickBooksWaitlistButton source="invoices_page" />
             <Link
               href={generateHref}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 w-full sm:w-auto"
+              className={primaryButton}
             >
-              <Plus size={16} /> Generate Invoice
+              <Plus size={22} /> New invoice
             </Link>
           </div>
         }

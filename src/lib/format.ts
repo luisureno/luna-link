@@ -16,6 +16,27 @@ export function formatDate(input: string | Date | null | undefined): string {
   return `${mm}/${dd}/${yyyy}`
 }
 
+/** Today's date where the user is, as YYYY-MM-DD. (toISOString would give tomorrow's date in the evening.) */
+export function localToday(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Midnight this morning where the user is, for comparing with saved timestamps. */
+export function startOfToday(): string {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
+
+/** "07:30:00" becomes "7:30 AM". */
+export function formatTime(time: string | null | undefined): string {
+  if (!time) return ''
+  const [h, m] = time.split(':').map(Number)
+  if (isNaN(h) || isNaN(m)) return ''
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
 export function mapsUrl(address: string): string {
   return `https://maps.apple.com/?q=${encodeURIComponent(address)}`
 }

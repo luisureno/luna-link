@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Send, FileText, Receipt, Building2, Settings, LogOut, Menu, X, Clock, DollarSign, Home, List, Fuel } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { BRAND } from '@/lib/brand'
@@ -11,43 +11,39 @@ import { Logo } from '@/components/ui/Logo'
 
 export function Sidebar() {
   const pathname = usePathname()
-  const { profile, accountType, signOut } = useAuth()
+  const { profile, accountType } = useAuth()
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
 
-  const fleetNav = [
-    { href: '/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
-    { href: '/dashboard/drivers', label: t('sidebar.drivers'), icon: Users },
-    { href: '/dashboard/dispatch', label: t('sidebar.dispatch'), icon: Send },
-    { href: '/dashboard/tickets', label: t('sidebar.tickets'), icon: FileText },
-    { href: '/dashboard/timesheets', label: t('sidebar.timesheets'), icon: Clock },
-    { href: '/dashboard/fuel', label: t('sidebar.fuel'), icon: Fuel },
-    { href: '/dashboard/invoices', label: t('sidebar.invoices'), icon: Receipt },
-    { href: '/dashboard/payroll', label: t('sidebar.payroll'), icon: DollarSign },
-    { href: '/dashboard/clients', label: t('sidebar.clients'), icon: Building2 },
-    { href: '/dashboard/settings', label: t('nav.settings'), icon: Settings },
+  const isSolo = accountType === 'solo'
+  const base = isSolo ? '/dashboard/solo' : '/dashboard'
+  const homeHref = isSolo ? '/driver' : '/dashboard'
+  const moreHref = `${base}/more`
+
+  const navItems = [
+    { href: homeHref, label: t('sidebar.today') },
+    { href: isSolo ? `${base}/loads` : `${base}/dispatch`, label: t('sidebar.jobs') },
+    { href: `${base}/clients`, label: t('sidebar.customers') },
+    { href: `${base}/units`, label: t('sidebar.units') },
+    { href: `${base}/invoices`, label: t('sidebar.billing') },
+    { href: moreHref, label: t('sidebar.more') },
   ]
 
-  const soloNav = [
-    { href: '/driver', label: t('sidebar.today'), icon: Home },
-    { href: '/dashboard/solo/loads', label: t('sidebar.loads'), icon: List },
-    { href: '/dashboard/solo/invoices', label: t('sidebar.invoices'), icon: Receipt },
-    { href: '/dashboard/solo/clients', label: t('sidebar.clients'), icon: Building2 },
-    { href: '/dashboard/solo/settings', label: t('nav.settings'), icon: Settings },
-  ]
-
-  const navItems = accountType === 'solo' ? soloNav : fleetNav
-  const homeHref = accountType === 'solo' ? '/driver' : '/dashboard'
+  // Pages without their own menu item (tickets, payroll, settings…) live under More.
+  const activeHref =
+    pathname === homeHref || (isSolo && pathname.startsWith('/driver'))
+      ? homeHref
+      : navItems.find(item => item.href !== homeHref && pathname.startsWith(item.href))?.href ?? moreHref
 
   return (
     <>
       {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-[#1a1a1a] text-white h-14 flex items-center justify-between px-4 border-b border-white/10">
-        <Link href={homeHref} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <Logo className="text-2xl text-white" />
+      <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-white h-14 flex items-center justify-between px-4 border-b border-line">
+        <Link href={homeHref}>
+          <Logo className="text-[28px] text-ink" />
         </Link>
-        <button onClick={() => setOpen(true)} className="p-2 -mr-2" aria-label="Open menu">
-          <Menu size={20} />
+        <button onClick={() => setOpen(true)} className="w-14 h-14 -mr-4 flex items-center justify-center text-ink" aria-label="Open menu">
+          <Menu size={26} />
         </button>
       </div>
 
@@ -60,76 +56,47 @@ export function Sidebar() {
       )}
 
       <aside
-        className={`w-60 flex-shrink-0 bg-[#1a1a1a] text-white flex flex-col h-screen fixed left-0 top-0 z-[2000] transition-transform md:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`w-[248px] flex-shrink-0 bg-white border-r border-line px-5 py-7 flex flex-col h-dvh fixed left-0 top-0 z-[2000] transition-transform md:visible md:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full invisible'
         }`}
       >
-        <div className="p-5 border-b border-white/10 flex items-start justify-between">
-          <div>
-            <Link href={homeHref} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <Logo className="text-2xl text-white" />
-            </Link>
-            <p className="text-sm font-semibold text-white/90 mt-2 truncate">
-              {(profile as any)?.companies?.name ?? ''}
-            </p>
-          </div>
+        <div className="px-2 pb-6 flex items-start justify-between">
+          <Link href={homeHref} onClick={() => setOpen(false)}>
+            <Logo className="text-[38px] text-ink" />
+            <p className="mt-1.5 text-sm text-muted">{BRAND.tagline}</p>
+          </Link>
           <button
             onClick={() => setOpen(false)}
-            className="md:hidden p-1 -mr-1 text-white/60 hover:text-white"
+            className="md:hidden w-11 h-11 -mr-3 flex items-center justify-center text-ink"
             aria-label="Close menu"
           >
-            <X size={20} />
+            <X size={24} />
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-          {navItems.map(({ href, label, icon: Icon }) => {
-            const active = href === homeHref ? pathname === href : pathname.startsWith(href)
+        <nav className="flex-1 space-y-1.5 overflow-y-auto">
+          {navItems.map(({ href, label }) => {
+            const active = href === activeHref
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded text-sm font-medium transition-colors ${
-                  active ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10'
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-3 px-4 min-h-14 rounded-2xl text-lg font-semibold ${
+                  active ? 'bg-ink text-white' : 'text-ink hover:bg-fill'
                 }`}
               >
-                <Icon size={16} />
+                <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${active ? 'bg-accent' : 'bg-[#BDBDB8]'}`} />
                 {label}
               </Link>
             )
           })}
         </nav>
 
-        <div className="p-3 border-t border-white/10">
-          <div className="flex items-center gap-3 px-3 py-2 mb-1">
-            <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-xs font-medium">
-              {profile?.full_name?.charAt(0) ?? '?'}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {accountType === 'solo' ? ((profile as any)?.companies?.name ?? profile?.full_name) : profile?.full_name}
-              </p>
-              <p className="text-xs text-white/40 capitalize">
-                {accountType === 'solo' ? profile?.full_name : profile?.role}
-              </p>
-            </div>
-          </div>
-          <a
-            href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent(`${BRAND.name} support`)}`}
-            className="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-white/60 hover:text-white hover:bg-white/10"
-          >
-            <span className="text-[14px]">💬</span>
-            {t('sidebar.contactSupport')}
-          </a>
-          <button
-            onClick={signOut}
-            className="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-white/60 hover:text-white hover:bg-white/10"
-          >
-            <LogOut size={16} />
-            {t('sidebar.signOut')}
-          </button>
-        </div>
+        <p className="px-2 pt-4 text-sm text-muted truncate">
+          {(profile as any)?.companies?.name ?? ''}
+        </p>
       </aside>
     </>
   )

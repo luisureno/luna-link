@@ -6,23 +6,38 @@
   --foreground: #111111;
 }
 
+/* Boring Software look: black and white, orange as a small accent only (never white text on it). */
+@theme {
+  --color-page: #F6F6F4;
+  --color-line: #E4E4E0;
+  --color-fill: #EFEFEB;
+  --color-ink: #111111;
+  --color-muted: #555555;
+  --color-accent: #DB6230;
+  --color-accent-dark: #A8481F;
+  --color-next: #FBE3D6;
+  --color-next-ink: #7A2E0E;
+  --color-ok: #157347;
+  --color-alert: #B42318;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
 html,
 body {
-  background: #F8F7F5;
+  background: #F6F6F4;
   color: #111111;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
 }
 
 /* Force dark-readable text inside form inputs on all pages */

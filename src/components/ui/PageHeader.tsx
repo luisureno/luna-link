@@ -6,12 +6,17 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between mb-6">
+    <div className="flex flex-wrap items-center justify-between gap-5 mb-7">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">{title}</h1>
-        {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
+        <h1 className="text-[36px] md:text-[44px] font-extrabold tracking-[-1px] leading-[1.05] text-ink">{title}</h1>
+        {subtitle && (
+          <div className="flex items-center gap-2.5 mt-1.5">
+            <span aria-hidden className="w-7 h-[5px] rounded-[3px] bg-accent shrink-0" />
+            <p className="text-[17px] text-muted">{subtitle}</p>
+          </div>
+        )}
       </div>
-      {action && <div className="ml-4">{action}</div>}
+      {action}
     </div>
   )
 }
