@@ -1,23 +1,24 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { MANAGERS, requireUser, serviceClient } from '@/lib/api-auth'
 
 export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const auth = await requireUser(MANAGERS)
+  if (auth.response) return auth.response
+
+  const supabase = serviceClient()
 
   // Load the invoice to get the filter criteria
   const { data: inv, error: invErr } = await supabase
     .from('invoices')
     .select('id, company_id, client_id, date_from, date_to')
     .eq('id', id)
+    .eq('company_id', auth.user.company_id)
     .single()
 
   if (invErr || !inv) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
@@ -53,7 +54,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   // Delete the invoice
-  const { error: delErr } = await supabase.from('invoices').delete().eq('id', id)
+  const { error: delErr } = await supabase.from('invoices').delete().eq('id', id).eq('company_id', auth.user.company_id)
   if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
 
   return NextResponse.json({ ok: true })

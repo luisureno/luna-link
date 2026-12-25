@@ -1,15 +1,16 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { MANAGERS, requireUser, serviceClient } from '@/lib/api-auth'
 import ExcelJS from 'exceljs'
 import { formatDate } from '@/lib/format'
+import { BRAND } from '@/lib/brand'
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const auth = await requireUser(MANAGERS)
+  if (auth.response) return auth.response
+
+  const supabase = serviceClient()
   const { searchParams } = new URL(request.url)
   const invoiceId = searchParams.get('id')
   if (!invoiceId) return new Response('Missing id', { status: 400 })
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
     .from('invoices')
     .select('*, clients(*), companies(*)')
     .eq('id', invoiceId)
+    .eq('company_id', auth.user.company_id)
     .single()
 
   if (!inv) return new Response('Invoice not found', { status: 404 })
@@ -51,7 +53,7 @@ export async function GET(request: NextRequest) {
   const timesheetsList = (timesheets ?? []) as any[]
 
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'fleetwise'
+  wb.creator = BRAND.name
   wb.created = new Date()
 
   // Fetch logo if available
@@ -93,7 +95,7 @@ export async function GET(request: NextRequest) {
   s1.mergeCells('B2:F2')
   const companyCell = s1.getCell('B2')
   if (!logoImageId) {
-    companyCell.value = company.name ?? 'fleetwise Customer'
+    companyCell.value = company.name ?? BRAND.name
     companyCell.font = { bold: true, size: 20, color: { argb: 'FF1a1a1a' } }
   }
   companyCell.alignment = { vertical: 'middle' }

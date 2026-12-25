@@ -3,8 +3,8 @@
 import { useState, useMemo  } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Truck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { Logo } from '@/components/ui/Logo'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -51,8 +51,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center justify-center gap-2 mb-1 hover:opacity-70 transition-opacity">
-            <Truck size={28} className="text-gray-900" />
-            <span className="text-3xl font-bold text-gray-900">Fleetwise</span>
+            <Logo className="text-4xl text-gray-900" />
           </Link>
           <p className="text-sm text-gray-500 mt-1">Sign in to your account</p>
         </div>

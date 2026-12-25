@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Lock, ArrowRight, LogOut } from 'lucide-react'
 import { usePlan } from '@/lib/usePlan'
 import { useAuth } from '@/context/AuthContext'
+import { BRAND, OPEN_TO_PUBLIC } from '@/lib/brand'
 
 interface Props {
   billingHref: string
@@ -64,7 +65,7 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
         <p className="text-sm text-gray-600 text-center mt-2">
           {canceled
             ? 'Reactivate your plan to get back to running loads.'
-            : 'Add billing info to keep using Fleetwise. Your data is safe — nothing was deleted.'}
+            : `Add billing info to keep using ${BRAND.name}. Your data is safe — nothing was deleted.`}
         </p>
 
         <div className="mt-6 space-y-2">
@@ -75,16 +76,18 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
             {canceled ? 'Reactivate plan' : 'Add billing info'}
             <ArrowRight size={14} />
           </Link>
-          <Link
-            href="/#pricing"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            See pricing
-          </Link>
+          {OPEN_TO_PUBLIC && (
+            <Link
+              href="/#pricing"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              See pricing
+            </Link>
+          )}
         </div>
 
         <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs">
-          <span className="text-gray-500">Need help? <a href="mailto:support@fleetwise.com" className="text-gray-900 font-medium">support@fleetwise.com</a></span>
+          <span className="text-gray-500">Need help? <a href={`mailto:${BRAND.supportEmail}`} className="text-gray-900 font-medium">{BRAND.supportEmail}</a></span>
           <button
             onClick={handleSignOut}
             disabled={signingOut}

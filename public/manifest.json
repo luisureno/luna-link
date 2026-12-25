@@ -1,10 +1,13 @@
 {
-  "name": "fleetwise",
-  "short_name": "fleetwise",
-  "description": "Dump truck digital ticketing",
+  "name": "Boring Software",
+  "short_name": "Boring",
+  "description": "for boring businesses",
   "start_url": "/driver",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1a1a1a",
-  "icons": []
+  "background_color": "#F6F6F4",
+  "theme_color": "#111111",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

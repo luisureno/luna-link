@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { clearSignupState } from '@/lib/signup-state'
 import { daysLeftInTrial } from '@/lib/plan-limits'
 import type { AccountType } from '@/types'
+import { BRAND } from '@/lib/brand'
 
 export default function DoneStep() {
   const router = useRouter()
@@ -83,7 +84,7 @@ export default function DoneStep() {
         </div>
 
         <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-gray-900">
-          Welcome to Fleetwise{companyName ? `, ${companyName}` : ''}.
+          Welcome to {BRAND.name}{companyName ? `, ${companyName}` : ''}.
         </h1>
         <p className="mt-3 text-sm md:text-base text-gray-600">
           Your account is live. {planName && <>You're on the <strong className="text-gray-900">{planName}</strong> plan.</>}

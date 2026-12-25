@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  LayoutDashboard, Users, Send, FileText, Receipt, Building2, Settings, LogOut, Truck, Menu, X, Clock, DollarSign, Home, List, Fuel,
-} from 'lucide-react'
+import { LayoutDashboard, Users, Send, FileText, Receipt, Building2, Settings, LogOut, Menu, X, Clock, DollarSign, Home, List, Fuel } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { BRAND } from '@/lib/brand'
+import { Logo } from '@/components/ui/Logo'
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -44,8 +44,7 @@ export function Sidebar() {
       {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-[#1a1a1a] text-white h-14 flex items-center justify-between px-4 border-b border-white/10">
         <Link href={homeHref} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <Truck size={22} className="text-white/80" />
-          <span className="font-bold text-lg">Fleetwise</span>
+          <Logo className="text-2xl text-white" />
         </Link>
         <button onClick={() => setOpen(true)} className="p-2 -mr-2" aria-label="Open menu">
           <Menu size={20} />
@@ -68,8 +67,7 @@ export function Sidebar() {
         <div className="p-5 border-b border-white/10 flex items-start justify-between">
           <div>
             <Link href={homeHref} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <Truck size={22} className="text-white/80" />
-              <span className="font-bold text-lg">Fleetwise</span>
+              <Logo className="text-2xl text-white" />
             </Link>
             <p className="text-sm font-semibold text-white/90 mt-2 truncate">
               {(profile as any)?.companies?.name ?? ''}
@@ -118,7 +116,7 @@ export function Sidebar() {
             </div>
           </div>
           <a
-            href="mailto:luisangelmureno@gmail.com?subject=fleetwise Support"
+            href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent(`${BRAND.name} support`)}`}
             className="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-white/60 hover:text-white hover:bg-white/10"
           >
             <span className="text-[14px]">💬</span>

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { OPEN_TO_PUBLIC } from '@/lib/brand'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -25,6 +26,15 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
+
+  // Signup is switched off: go to the app, or to login
+  const isSignup = pathname === '/signup' || pathname.startsWith('/signup/')
+  if (!OPEN_TO_PUBLIC && isSignup) {
+    const redirect = NextResponse.redirect(new URL(user ? '/dashboard' : '/login', request.url))
+    // Keep a session that was refreshed during this request
+    supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    return redirect
+  }
 
   const isPublic =
     pathname === '/' ||

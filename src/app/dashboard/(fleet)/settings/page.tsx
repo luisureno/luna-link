@@ -48,7 +48,11 @@ export default function SettingsPage() {
   const [copied, setCopied] = useState(false)
 
   const { register: registerUser, handleSubmit: handleUserSubmit, reset: resetUser } = useForm<{ full_name: string; email: string; phone: string; role: string; truck_number: string }>()
-  const { register: registerCompany, handleSubmit: handleCompanySubmit } = useForm({ defaultValues: { name: '', address: '', phone: '' } })
+  const [companyLoaded, setCompanyLoaded] = useState(false)
+  const [companyMessage, setCompanyMessage] = useState('')
+  const [inviteError, setInviteError] = useState('')
+  const [newLogin, setNewLogin] = useState<{ email: string; password: string } | null>(null)
+  const { register: registerCompany, handleSubmit: handleCompanySubmit, reset: resetCompany } = useForm({ defaultValues: { name: '', address: '', phone: '' } })
 
   useEffect(() => {
     if (!profile?.company_id) return
@@ -60,12 +64,19 @@ export default function SettingsPage() {
     const [usersRes, templatesRes, companyRes] = await Promise.all([
       supabase.from('users').select('*').eq('company_id', cid).order('full_name'),
       supabase.from('ticket_templates').select('*').eq('company_id', cid).order('name'),
-      supabase.from('companies').select('invite_token, logo_url').eq('id', cid).single(),
+      supabase.from('companies').select('name, address, phone, invite_token, logo_url').eq('id', cid).single(),
     ])
     setUsers(usersRes.data ?? [])
     setTemplates(templatesRes.data ?? [])
     setInviteToken((companyRes.data as any)?.invite_token ?? null)
     setLogoUrl((companyRes.data as any)?.logo_url ?? null)
+    // Fill the form once. Saving before it is filled would blank out the company's details,
+    // and refilling on later reloads would throw away anything typed but not saved.
+    if (companyRes.data && !companyLoaded) {
+      const { name, address, phone } = companyRes.data
+      resetCompany({ name: name ?? '', address: address ?? '', phone: phone ?? '' })
+      setCompanyLoaded(true)
+    }
   }
 
   async function copyInviteLink() {
@@ -76,9 +87,20 @@ export default function SettingsPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  async function saveCompany(data: any) {
+  async function saveCompany(data: { name: string; address: string; phone: string }) {
+    if (!companyLoaded) return
+    setCompanyMessage('')
+    if (!data.name.trim()) {
+      setCompanyMessage('Enter your company name.')
+      return
+    }
     setSaving(true)
-    await supabase.from('companies').update(data).eq('id', profile!.company_id)
+    const { error } = await supabase.from('companies').update({
+      name: data.name.trim(),
+      address: data.address.trim() || null,
+      phone: data.phone.trim() || null,
+    }).eq('id', profile!.company_id)
+    setCompanyMessage(error ? `Could not save: ${error.message}` : 'Saved')
     setSaving(false)
   }
 
@@ -120,7 +142,8 @@ export default function SettingsPage() {
 
   async function inviteUser(data: any) {
     setInviting(true)
-    await fetch('/api/create-user', {
+    setInviteError('')
+    const res = await fetch('/api/create-user', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -129,9 +152,15 @@ export default function SettingsPage() {
         phone: data.phone || null,
         role: data.role,
         truck_number: data.truck_number || null,
-        company_id: profile!.company_id,
       }),
     })
+    const result = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      setInviteError(result.error ?? 'Could not add this user.')
+      setInviting(false)
+      return
+    }
+    setNewLogin({ email: data.email, password: result.temp_password })
     setShowUserModal(false)
     resetUser()
     await loadData()
@@ -246,9 +275,10 @@ export default function SettingsPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
               <input {...registerCompany('phone')} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
-            <button type="submit" disabled={saving} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
+            <button type="submit" disabled={saving || !companyLoaded} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
+            {companyMessage && <p role="status" className="text-sm text-gray-700">{companyMessage}</p>}
           </form>
         </div>
       )}
@@ -256,6 +286,15 @@ export default function SettingsPage() {
       {/* Users Tab */}
       {tab === 'Users' && (
         <div>
+          {newLogin && (
+            <div role="status" className="bg-white border-2 border-gray-900 rounded-lg p-5 mb-4">
+              <h3 className="text-sm font-semibold text-gray-900 mb-1">Login created</h3>
+              <p className="text-sm text-gray-700 mb-3">Write this down now. You will not see this password again.</p>
+              <p className="text-sm text-gray-900">Email: <strong>{newLogin.email}</strong></p>
+              <p className="text-sm text-gray-900 mb-3">Password: <strong className="font-mono">{newLogin.password}</strong></p>
+              <button onClick={() => setNewLogin(null)} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded">I saved it</button>
+            </div>
+          )}
           {inviteToken && (
             <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-1">Driver invite link</h3>
@@ -514,6 +553,7 @@ export default function SettingsPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Truck Number</label>
                 <input {...registerUser('truck_number')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" placeholder="e.g. T-101" />
               </div>
+              {inviteError && <p role="alert" className="text-sm text-red-600">{inviteError}</p>}
               <div className="flex gap-3 pt-2 pb-safe">
                 <button type="button" onClick={() => setShowUserModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium">Cancel</button>
                 <button type="submit" disabled={inviting} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
