@@ -1,9 +1,10 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { MANAGERS, requireUser, serviceClient } from '@/lib/api-auth'
 import { renderToBuffer, Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer'
 import { formatDate } from '@/lib/format'
+import { BRAND } from '@/lib/brand'
 
 const styles = StyleSheet.create({
   page: { padding: 48, fontFamily: 'Helvetica', fontSize: 10, color: '#1a1a1a' },
@@ -32,10 +33,10 @@ const styles = StyleSheet.create({
 })
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const auth = await requireUser(MANAGERS)
+  if (auth.response) return auth.response
+
+  const supabase = serviceClient()
   const { searchParams } = new URL(request.url)
   const invoiceId = searchParams.get('id')
   if (!invoiceId) return new Response('Missing id', { status: 400 })
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
     .from('invoices')
     .select('*, clients(*), companies(*)')
     .eq('id', invoiceId)
+    .eq('company_id', auth.user.company_id)
     .single()
 
   if (!inv) return new Response('Invoice not found', { status: 404 })
@@ -101,7 +103,7 @@ export async function GET(request: NextRequest) {
           <View>
             {company?.logo_url
               ? <Image src={company.logo_url} style={{ width: 80, height: 40, objectFit: 'contain', marginBottom: 4 }} />
-              : <Text style={styles.logo}>{company?.name ?? 'fleetwise'}</Text>
+              : <Text style={styles.logo}>{company?.name ?? BRAND.name}</Text>
             }
             {company?.name && company?.logo_url && <Text style={{ fontSize: 10, fontFamily: 'Helvetica-Bold' }}>{company.name}</Text>}
             {company?.address && <Text style={{ fontSize: 9, color: '#666', marginTop: 4 }}>{company.address}</Text>}

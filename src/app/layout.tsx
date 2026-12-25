@@ -3,15 +3,17 @@ export const dynamic = 'force-dynamic'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { AuthProvider } from '@/context/AuthContext'
+import { BRAND } from '@/lib/brand'
 
 export const metadata: Metadata = {
-  title: 'fleetwise',
-  description: 'Dump truck digital ticketing',
+  title: BRAND.name,
+  description: BRAND.tagline,
+  icons: { icon: '/favicon.ico', apple: '/icon-192.png' },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'fleetwise',
+    title: BRAND.name,
   },
 }
 

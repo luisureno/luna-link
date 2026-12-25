@@ -1,8 +1,9 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { requireUser, serviceClient } from '@/lib/api-auth'
 import { renderToBuffer, Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import { BRAND } from '@/lib/brand'
 
 // Mirror the checklist from the inspection page so the PDF shows full detail
 const CATEGORY_CHECKLISTS: Record<string, string[]> = {
@@ -136,6 +137,9 @@ const conditionLabels = {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser()
+  if (auth.response) return auth.response
+
   const body: PdfBody = await request.json()
 
   const dateStr = new Date(body.inspectedAt).toLocaleDateString('en-US', {
@@ -151,7 +155,7 @@ export async function POST(request: NextRequest) {
 
         {/* Header */}
         <View style={styles.headerRow}>
-          <Text style={styles.brand}>Fleetwise</Text>
+          <Text style={styles.brand}>{BRAND.name}</Text>
           <View style={styles.titleBlock}>
             <Text style={styles.reportTitle}>Pre-Trip Inspection Report</Text>
             <Text style={styles.reportSub}>FMCSA Driver Vehicle Inspection</Text>
@@ -254,7 +258,7 @@ export async function POST(request: NextRequest) {
 
         {/* Footer */}
         <View style={styles.footer} fixed>
-          <Text style={styles.footerText}>Fleetwise — Pre-Trip Inspection Report</Text>
+          <Text style={styles.footerText}>{BRAND.name} — Pre-Trip Inspection Report</Text>
           <Text style={styles.footerText}>
             {[body.truckNumber, body.driverName, shortDate].filter(Boolean).join(' · ')}
           </Text>
@@ -266,13 +270,10 @@ export async function POST(request: NextRequest) {
 
   const buffer = await renderToBuffer(pdf)
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabase = serviceClient()
 
   const logDate = new Date(body.inspectedAt).toISOString().split('T')[0]
-  const driverId = body.driverId ?? 'unknown'
+  const driverId = auth.user.id
   const path = `inspections/${driverId}/${logDate}-inspection.pdf`
 
   const { data: uploadData, error: uploadError } = await supabase.storage

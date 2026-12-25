@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePlan } from '@/lib/usePlan'
 import { formatPrice, PLAN_LIMITS } from '@/lib/plan-limits'
 import type { Plan, PlanId, BillingCycle } from '@/types'
+import { BRAND } from '@/lib/brand'
 
 interface Props {
   backHref: string
@@ -194,7 +195,7 @@ export function BillingPanel({ backHref }: Props) {
           )}
         </div>
         <p className="text-[11px] text-gray-400 mt-3">
-          Questions? Email <a href="mailto:billing@fleetwise.com" className="text-gray-700 underline">billing@fleetwise.com</a>.
+          Questions? Email <a href={`mailto:${BRAND.supportEmail}`} className="text-gray-700 underline">{BRAND.supportEmail}</a>.
         </p>
       </div>
 

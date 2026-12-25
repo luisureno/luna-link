@@ -2,8 +2,12 @@ export const dynamic = 'force-dynamic'
 
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
+import { requireUser } from '@/lib/api-auth'
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser()
+  if (auth.response) return auth.response
+
   const client = new Anthropic()
   const formData = await request.formData()
   const imageFile = formData.get('image') as File | null

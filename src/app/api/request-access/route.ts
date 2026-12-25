@@ -2,8 +2,11 @@ export const dynamic = 'force-dynamic'
 
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
+import { OPEN_TO_PUBLIC } from '@/lib/brand'
 
 export async function POST(request: NextRequest) {
+  if (!OPEN_TO_PUBLIC) return Response.json({ error: 'New signups are closed' }, { status: 403 })
+
   const adminClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!

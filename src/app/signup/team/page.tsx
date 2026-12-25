@@ -7,6 +7,7 @@ import { Copy, Check, Users, Share2 } from 'lucide-react'
 import { SignupShell, StepIndicator } from '@/components/signup/SignupShell'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { BRAND } from '@/lib/brand'
 
 export default function TeamStep() {
   const router = useRouter()
@@ -63,7 +64,7 @@ export default function TeamStep() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Join our fleet on fleetwise',
+          title: `Join our team on ${BRAND.name}`,
           text: 'Register to start running loads:',
           url: inviteLink,
         })

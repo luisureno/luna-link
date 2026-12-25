@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
+import { OPEN_TO_PUBLIC } from '@/lib/brand'
 import { isDemoEmail } from '@/lib/demo'
 
 export function DemoBanner() {
@@ -16,12 +17,14 @@ export function DemoBanner() {
         <p className="text-xs md:text-sm font-medium truncate">
           You&apos;re exploring a demo account — data resets periodically.
         </p>
-        <Link
-          href="/signup"
-          className="flex-shrink-0 px-3 py-1 bg-white text-blue-700 rounded text-xs font-semibold hover:bg-blue-50"
-        >
-          Sign up free
-        </Link>
+        {OPEN_TO_PUBLIC && (
+          <Link
+            href="/signup"
+            className="flex-shrink-0 px-3 py-1 bg-white text-blue-700 rounded text-xs font-semibold hover:bg-blue-50"
+          >
+            Sign up free
+          </Link>
+        )}
       </div>
     </div>
   )

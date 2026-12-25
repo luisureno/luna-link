@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { BottomNav } from '@/components/driver/BottomNav'
@@ -11,6 +10,7 @@ import { Sidebar } from '@/components/dispatcher/Sidebar'
 import { DemoBanner } from '@/components/DemoBanner'
 import { AppLoader } from '@/components/AppLoader'
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext'
+import { Logo } from '@/components/ui/Logo'
 
 function DriverLayoutInner({ children }: { children: React.ReactNode }) {
   const { profile, signOut, accountType, loading } = useAuth()
@@ -71,8 +71,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
       <header className="bg-[#1a1a1a] text-white px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/driver" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <Truck size={22} className="text-white/80" />
-              <span className="font-bold text-lg">Fleetwise</span>
+              <Logo className="text-xl text-white" />
             </Link>
           {profile?.role !== 'driver' && (
             <Link href="/dashboard" className="text-xs text-white/50 hover:text-white transition-colors border border-white/20 rounded px-2 py-1">

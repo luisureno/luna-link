@@ -1,15 +1,16 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { MANAGERS, requireUser, serviceClient } from '@/lib/api-auth'
 import ExcelJS from 'exceljs'
 import { formatDate } from '@/lib/format'
+import { BRAND } from '@/lib/brand'
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const auth = await requireUser(MANAGERS)
+  if (auth.response) return auth.response
+
+  const supabase = serviceClient()
   const { searchParams } = new URL(request.url)
   const dateFrom = searchParams.get('from')
   const dateTo = searchParams.get('to')
@@ -19,19 +20,21 @@ export async function GET(request: NextRequest) {
     supabase
       .from('load_tickets')
       .select('*, users(id, full_name)')
+      .eq('company_id', auth.user.company_id)
       .in('status', ['confirmed', 'invoiced'])
       .gte('submitted_at', `${dateFrom}T00:00:00`)
       .lte('submitted_at', `${dateTo}T23:59:59`),
     supabase
       .from('daily_timesheets')
       .select('*, users(id, full_name)')
+      .eq('company_id', auth.user.company_id)
       .in('status', ['confirmed', 'invoiced'])
       .gte('work_date', dateFrom)
       .lte('work_date', dateTo),
   ])
 
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'fleetwise'
+  wb.creator = BRAND.name
 
   // ── Sheet 1: All Lines ──────────────────────────────────────────────────────
   const allSheet = wb.addWorksheet('All Lines')
