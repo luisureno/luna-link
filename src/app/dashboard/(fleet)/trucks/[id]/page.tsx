@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { Card } from '@/components/ui/Card'
@@ -32,7 +33,7 @@ const SHOWN = 5
 
 export default function TruckPage() {
   const { id } = useParams<{ id: string }>()
-  const { profile, accountType } = useAuth()
+  const { profile, accountType, industry } = useAuth()
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [data, setData] = useState<PageData | null>(null)
@@ -133,8 +134,8 @@ export default function TruckPage() {
       detail: [formatDate(j.dispatches!.scheduled_date), jobSummary(j.dispatches!, t), j.users?.full_name] })) },
     { key: 'checks', title: t('truck.checks'), empty: t('truck.noChecks'), rows: data.checks.map(c => ({
       id: c.id, main: t(c.overall_status === 'passed' ? 'truck.checkOk' : 'truck.checkBad'), detail: [formatDateTime(c.inspected_at), c.users?.full_name] })) },
-    { key: 'fuel', title: t('truck.fuel'), empty: t('truck.noFuel'), rows: data.fuel.map(f => ({
-      id: f.id, main: `$${Number(f.total_cost).toFixed(2)}`, detail: [formatDate(f.logged_at), Number(f.gallons) > 0 && `${Number(f.gallons).toFixed(1)} gal`, f.users?.full_name] })) },
+    ...(hasTrucking(industry) ? [{ key: 'fuel', title: t('truck.fuel'), empty: t('truck.noFuel'), rows: data.fuel.map(f => ({
+      id: f.id, main: `$${Number(f.total_cost).toFixed(2)}`, detail: [formatDate(f.logged_at), Number(f.gallons) > 0 && `${Number(f.gallons).toFixed(1)} gal`, f.users?.full_name] })) }] : []),
   ]
 
   return (

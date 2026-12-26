@@ -64,7 +64,7 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
         </h2>
         <p className="text-sm text-gray-600 text-center mt-2">
           {canceled
-            ? 'Reactivate your plan to get back to running loads.'
+            ? 'Reactivate your plan to keep going.'
             : `Add billing info to keep using ${BRAND.name}. Your data is safe — nothing was deleted.`}
         </p>
 

@@ -27,10 +27,12 @@ export default function MorePage() {
         ...(trucking ? [{ href: '/dashboard/tickets', label: t('sidebar.tickets') }] : []),
         { href: '/dashboard/drivers', label: t('sidebar.drivers') },
         { href: '/dashboard/trucks', label: t('truck.title') },
-        { href: '/dashboard/activity', label: t('sidebar.activity') },
-        { href: '/dashboard/timesheets', label: t('sidebar.timesheets') },
-        { href: '/dashboard/payroll', label: t('sidebar.payroll') },
-        { href: '/dashboard/fuel', label: t('sidebar.fuel') },
+        ...(trucking ? [
+          { href: '/dashboard/activity', label: t('sidebar.activity') },
+          { href: '/dashboard/timesheets', label: t('sidebar.timesheets') },
+          { href: '/dashboard/payroll', label: t('sidebar.payroll') },
+          { href: '/dashboard/fuel', label: t('sidebar.fuel') },
+        ] : []),
         { href: '/dashboard/settings', label: t('nav.settings') },
       ]
 

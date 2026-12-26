@@ -5,6 +5,7 @@ import { Plus, ChevronUp, ChevronDown, Trash2, Globe } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -12,7 +13,8 @@ import { BillingSetupTab } from '@/components/settings/BillingSetupTab'
 import { CheckListCard } from '@/components/trucks/CheckListCard'
 import type { User, TicketTemplate, TemplateField, FieldType } from '@/types'
 
-const tabs = ['Company', 'Truck Check', 'Users', 'Ticket Templates', 'Job Sites', 'Billing Setup']
+const tabs = ['Company', 'Truck Check', 'Users']
+const truckingTabs = ['Ticket Templates', 'Job Sites', 'Billing Setup']
 const fieldTypes: { value: FieldType; label: string }[] = [
   { value: 'text', label: 'Text Input' },
   { value: 'number', label: 'Number Input' },
@@ -28,7 +30,8 @@ function generateId() {
 }
 
 export default function SettingsPage() {
-  const { profile } = useAuth()
+  const { profile, industry } = useAuth()
+  const trucking = hasTrucking(industry)
   const { lang, setLang } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [tab, setTab] = useState('Company')
@@ -215,7 +218,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <div className="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
-        {tabs.map(t => (
+        {(trucking ? [...tabs, ...truckingTabs] : tabs).map(t => (
           <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t ? 'border-ink text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {t}
           </button>
@@ -331,10 +334,10 @@ export default function SettingsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900">{u.full_name}</p>
-                      <p className="text-xs text-gray-500 capitalize mt-0.5">{u.role}{u.truck_number ? ` · Truck ${u.truck_number}` : ''}</p>
-                      {u.pay_type && <p className="text-xs text-gray-400 mt-0.5 capitalize">{u.pay_type.replace('_', ' ')}{u.pay_rate != null ? ` · $${Number(u.pay_rate).toFixed(2)}` : ''}</p>}
+                      <p className="text-xs text-gray-500 capitalize mt-0.5">{u.role}{trucking && u.truck_number ? ` · Truck ${u.truck_number}` : ''}</p>
+                      {trucking && u.pay_type && <p className="text-xs text-gray-400 mt-0.5 capitalize">{u.pay_type.replace('_', ' ')}{u.pay_rate != null ? ` · $${Number(u.pay_rate).toFixed(2)}` : ''}</p>}
                     </div>
-                    {u.role === 'driver' && (
+                    {trucking && u.role === 'driver' && (
                       <button onClick={() => editingPayUserId === u.id ? setEditingPayUserId(null) : startEditPay(u)} className="text-xs text-gray-500 hover:text-gray-900 underline flex-shrink-0">
                         {editingPayUserId === u.id ? 'Cancel' : 'Set Pay'}
                       </button>
@@ -366,10 +369,14 @@ export default function SettingsPage() {
                   <tr>
                     <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Name</th>
                     <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Role</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Truck</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Pay Type</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Rate</th>
-                    <th className="px-4 py-3" />
+                    {trucking && (
+                      <>
+                        <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Truck</th>
+                        <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Pay Type</th>
+                        <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Rate</th>
+                        <th className="px-4 py-3" />
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -378,16 +385,20 @@ export default function SettingsPage() {
                       <tr key={u.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3 text-sm font-medium text-gray-900">{u.full_name}</td>
                         <td className="px-4 py-3 text-sm text-gray-700 capitalize">{u.role}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{u.truck_number ?? '—'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700 capitalize">{u.pay_type?.replace('_', ' ') ?? '—'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{u.pay_rate != null ? `$${Number(u.pay_rate).toFixed(2)}` : '—'}</td>
-                        <td className="px-4 py-3">
-                          {u.role === 'driver' && (
-                            <button onClick={() => editingPayUserId === u.id ? setEditingPayUserId(null) : startEditPay(u)} className="text-xs text-gray-500 hover:text-gray-900 underline">
-                              {editingPayUserId === u.id ? 'Cancel' : 'Set Pay'}
-                            </button>
-                          )}
-                        </td>
+                        {trucking && (
+                          <>
+                            <td className="px-4 py-3 text-sm text-gray-700">{u.truck_number ?? '—'}</td>
+                            <td className="px-4 py-3 text-sm text-gray-700 capitalize">{u.pay_type?.replace('_', ' ') ?? '—'}</td>
+                            <td className="px-4 py-3 text-sm text-gray-700">{u.pay_rate != null ? `$${Number(u.pay_rate).toFixed(2)}` : '—'}</td>
+                            <td className="px-4 py-3">
+                              {u.role === 'driver' && (
+                                <button onClick={() => editingPayUserId === u.id ? setEditingPayUserId(null) : startEditPay(u)} className="text-xs text-gray-500 hover:text-gray-900 underline">
+                                  {editingPayUserId === u.id ? 'Cancel' : 'Set Pay'}
+                                </button>
+                              )}
+                            </td>
+                          </>
+                        )}
                       </tr>
                       {editingPayUserId === u.id && (
                         <tr key={`${u.id}-pay`} className="bg-gray-50">
@@ -549,10 +560,10 @@ export default function SettingsPage() {
                 <option value="owner">Owner</option>
               </select>
             </div>
-            <div>
+            {trucking && <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Truck Number</label>
               <input {...registerUser('truck_number')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" placeholder="e.g. T-101" />
-            </div>
+            </div>}
             {inviteError && <p role="alert" className="text-sm text-red-600">{inviteError}</p>}
             <div className="flex gap-3 pt-2 pb-safe">
               <button type="button" onClick={() => setShowUserModal(false)} className="flex-1 min-h-11 py-2 border border-gray-300 rounded-control text-sm font-medium">Cancel</button>

@@ -3,19 +3,22 @@
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { BottomNav } from '@/components/driver/BottomNav'
+import { BottomNav, useHasBottomNav } from '@/components/driver/BottomNav'
 import { useAuth } from '@/context/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Sidebar } from '@/components/dispatcher/Sidebar'
 import { DemoBanner } from '@/components/DemoBanner'
 import { AppLoader } from '@/components/AppLoader'
+import { TruckingPageGuard } from '@/components/TruckingPageGuard'
+import { hasTrucking } from '@/lib/industry'
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext'
 import { formatDate } from '@/lib/format'
 import { Logo } from '@/components/ui/Logo'
 
 function DriverLayoutInner({ children }: { children: React.ReactNode }) {
-  const { profile, signOut, accountType, loading } = useAuth()
+  const { profile, signOut, accountType, industry, loading } = useAuth()
   const { t } = useLanguage()
+  const bottomNav = useHasBottomNav()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const pathname = usePathname()
@@ -63,9 +66,9 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex h-full min-h-screen">
         <Sidebar />
-        <main className="flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 pb-28 md:pb-6">
+        <main className={`flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 ${bottomNav ? 'pb-28 md:pb-6' : 'pb-6'}`}>
           <DemoBanner />
-          <div className="mx-auto w-full max-w-2xl">{children}</div>
+          <div className="mx-auto w-full max-w-2xl"><TruckingPageGuard>{children}</TruckingPageGuard></div>
         </main>
         <BottomNav />
       </div>
@@ -91,7 +94,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
           <div className="text-right max-w-[140px] min-w-0">
             <p className="text-sm font-medium truncate">{profile?.full_name}</p>
             <p className="text-sm text-muted truncate">
-              {profile?.truck_number ?? ''} &middot; {formatDate(new Date())}
+              {hasTrucking(industry) && `${profile?.truck_number ?? ''} · `}{formatDate(new Date())}
             </p>
           </div>
 
@@ -136,7 +139,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 pb-28">
-        {children}
+        <TruckingPageGuard>{children}</TruckingPageGuard>
       </main>
 
       <BottomNav />
