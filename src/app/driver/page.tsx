@@ -15,14 +15,17 @@ import { StopList, toDriverStops, type DriverStop } from '@/components/driver/St
 import { AppLoader } from '@/components/AppLoader'
 import { primaryButton } from '@/components/ui/buttons'
 import { OverdueUnits } from '@/components/units/OverdueUnits'
+import { SetupGuide } from '@/components/setup/SetupGuide'
 import { TodayTruck } from '@/components/trucks/TodayTruck'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { useLanguage } from '@/context/LanguageContext'
+import { hasTrucking } from '@/lib/industry'
 
 export default function DriverTodayPage() {
-  const { profile, accountType, loading: authLoading } = useAuth()
+  const { profile, accountType, industry, loading: authLoading } = useAuth()
   const { t, lang } = useLanguage()
   const isSolo = accountType === 'solo'
+  const trucking = hasTrucking(industry)
   const supabase = useMemo(() => createClient(), [])
   const today = localToday()
 
@@ -31,6 +34,7 @@ export default function DriverTodayPage() {
   const [inspection, setInspection] = useState<PreTripInspection | null | undefined>(undefined)
   const [fuelToday, setFuelToday] = useState<FuelLog[]>([])
   const [dispatches, setDispatches] = useState<DriverStop[]>([])
+  const [trucks, setTrucks] = useState<{ created_at: string }[]>([])
 
   const [loading, setLoading] = useState(true)
   const [inspectionDismissed, setInspectionDismissed] = useState(() => {
@@ -79,7 +83,7 @@ export default function DriverTodayPage() {
     const id = profile!.id
     await makeRepeatJobs(supabase, profile!.company_id)
 
-    const [ticketsRes, checkInsRes, inspectionRes, fuelRes, dispatchRes] = await Promise.all([
+    const [ticketsRes, checkInsRes, inspectionRes, fuelRes, dispatchRes, trucksRes] = await Promise.all([
       supabase
         .from('load_tickets')
         .select('*')
@@ -111,6 +115,7 @@ export default function DriverTodayPage() {
         .eq('driver_id', id)
         .eq('dispatches.scheduled_date', today)
         .in('dispatches.status', ['pending', 'active']),
+      supabase.from('trucks').select('created_at').eq('company_id', profile!.company_id).eq('is_active', true),
     ])
 
     setTickets(ticketsRes.data ?? [])
@@ -118,6 +123,7 @@ export default function DriverTodayPage() {
     setInspection((inspectionRes.data ?? [])[0] ?? null)
     setFuelToday((fuelRes as { data: FuelLog[] }).data ?? [])
     setDispatches(toDriverStops(dispatchRes.data))
+    setTrucks(trucksRes.data ?? [])
 
     setLoading(false)
   }
@@ -157,6 +163,10 @@ export default function DriverTodayPage() {
     rate_amount: t('field.rateAmount'), total_amount: t('field.totalAmount'), notes: t('field.notes'),
   }
 
+  // Nothing to check until there is a truck, and no pop-up on the day the first one is added
+  const checksTruck = trucking || trucks.length > 0
+  const remindCheck = trucking || trucks.some(truck => new Date(truck.created_at) < new Date(startOfToday()))
+
   if (authLoading || loading) return <AppLoader message="Loading your day…" />
 
   return (
@@ -173,7 +183,9 @@ export default function DriverTodayPage() {
         )}
       </div>
 
-      {profile && inspection !== undefined && (
+      <SetupGuide />
+
+      {profile && inspection !== undefined && remindCheck && (
         <DayStartModal
           name={profile.full_name}
           userId={profile.id}
@@ -182,7 +194,7 @@ export default function DriverTodayPage() {
       )}
 
       {/* Pre-Trip Inspection Card */}
-      {inspection === null && (
+      {inspection === null && checksTruck && (
         <Link href="/driver/truck-check" className="block bg-amber-50 border-2 border-amber-400 rounded-card p-4">
           <div className="flex items-center justify-between">
             <div>
@@ -216,7 +228,7 @@ export default function DriverTodayPage() {
       <TodayTruck checked={!!inspection} />
       {isSolo && <OverdueUnits />}
 
-      {(isSolo || dispatches.length > 0) && (
+      {(!trucking || isSolo || dispatches.length > 0) && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold tracking-[-0.3px] text-ink">{t('stop.yourStops')}</h2>
@@ -229,7 +241,7 @@ export default function DriverTodayPage() {
       )}
 
       {/* Status pill */}
-      {!isSolo && (
+      {!isSolo && trucking && (
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full flex-shrink-0 ${lastCheckIn ? 'bg-green-500' : 'bg-gray-300'}`} />
           <span className={`text-xs font-medium capitalize ${lastCheckIn ? 'text-green-700' : 'text-gray-400'}`}>
@@ -239,7 +251,7 @@ export default function DriverTodayPage() {
       )}
 
       {/* Stat boxes */}
-      <div className="grid grid-cols-2 gap-2">
+      {trucking && <div className="grid grid-cols-2 gap-2">
         <div className="bg-white border border-gray-200 rounded-card p-4 flex flex-col items-center justify-center text-center">
           <p className="text-2xl font-bold text-gray-900">{tickets.length}</p>
           <p className="text-xs text-gray-500 mt-1">{t('stats.loads')}</p>
@@ -248,22 +260,20 @@ export default function DriverTodayPage() {
           <p className="text-2xl font-bold text-gray-900">{earnings !== null ? `$${earnings.toFixed(0)}` : '—'}</p>
           <p className="text-xs text-gray-500 mt-1">{t('stats.earned')}</p>
         </div>
-      </div>
-
-
+      </div>}
 
       {/* Quick Actions */}
       <div className="flex flex-col gap-3">
-        {!isSolo && (
+        {!isSolo && trucking && (
           <Link href="/driver/checkin" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
             <MapPin size={26} className="text-gray-700" />
             <span className="text-sm font-semibold text-gray-700">{t('action.checkIn')}</span>
           </Link>
         )}
-        <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-ink text-white rounded-card py-6 hover:opacity-90">
+        {trucking && <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-ink text-white rounded-card py-6 hover:opacity-90">
           <PlusCircle size={26} />
           <span className="text-sm font-semibold">{t('action.submitTicket')}</span>
-        </Link>
+        </Link>}
         <Link href="/driver/fuel" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
           <Fuel size={26} className="text-gray-700" />
           <span className="text-sm font-semibold text-gray-700">{t('action.logFuel')}</span>
@@ -271,12 +281,12 @@ export default function DriverTodayPage() {
       </div>
 
       {/* Today's Logs */}
-      <div>
+      {(checksTruck || fuelToday.length > 0 || tickets.length > 0) && <div>
         <h2 className="text-base font-medium text-gray-900 mb-2">{t('today.logs')}</h2>
         <div className="space-y-2">
 
           {/* Pre-Trip Report */}
-          <div className="bg-white border border-gray-200 rounded-card p-4">
+          {checksTruck && <div className="bg-white border border-gray-200 rounded-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
@@ -318,7 +328,7 @@ export default function DriverTodayPage() {
                 )}
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Load Tickets */}
           {tickets.length > 0 && (
@@ -398,7 +408,7 @@ export default function DriverTodayPage() {
             </div>
           )}
 
-          {!loading && tickets.length === 0 && (
+          {trucking && tickets.length === 0 && (
             <div className="bg-white border border-gray-200 rounded-control px-4 py-3 flex items-center gap-3">
               <PlusCircle size={13} className="text-gray-400 shrink-0" />
               <p className="text-sm text-gray-400">{t('today.noLoads')}</p>
@@ -430,7 +440,7 @@ export default function DriverTodayPage() {
           )}
 
         </div>
-      </div>
+      </div>}
 
       <Lightbox src={lightbox} onClose={() => setLightbox(null)} />
     </div>

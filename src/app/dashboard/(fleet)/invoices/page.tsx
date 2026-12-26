@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { QuickBooksWaitlistButton } from '@/components/QuickBooksWaitlistButton'
 import type { Invoice, Client } from '@/types'
 import { formatDate } from '@/lib/format'
+import { hasTrucking } from '@/lib/industry'
 import { AppLoader } from '@/components/AppLoader'
 
 type TabId = 'client' | 'payroll' | 'all'
@@ -22,7 +23,8 @@ const tabs: { id: TabId; label: string }[] = [
 ]
 
 export default function InvoicesPage() {
-  const { profile, accountType } = useAuth()
+  const { profile, accountType, industry } = useAuth()
+  const trucking = hasTrucking(industry)
   const generateHref = accountType === 'solo' ? '/dashboard/solo/invoices/generate' : '/dashboard/invoices/generate'
   const supabase = useMemo(() => createClient(), [])
   const [tab, setTab] = useState<TabId>('client')
@@ -146,7 +148,7 @@ export default function InvoicesPage() {
       <PageHeader
         title="Billing"
         subtitle="Send invoices and see who has paid"
-        action={
+        action={trucking &&
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <QuickBooksWaitlistButton source="invoices_page" />
             <Link
@@ -231,7 +233,9 @@ export default function InvoicesPage() {
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-gray-500 text-sm mb-3">No invoices yet.</p>
-            <Link href="/dashboard/invoices/generate" className="text-sm text-blue-600 hover:underline">Generate your first invoice →</Link>
+            {trucking
+              ? <Link href={generateHref} className="text-sm text-blue-600 hover:underline">Generate your first invoice →</Link>
+              : <p className="text-base text-ink">Invoices for porta potty jobs are not ready yet. They will show up here.</p>}
           </div>
         ) : (
           <>

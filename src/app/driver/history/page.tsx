@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { formatDate } from '@/lib/format'
 import type { LoadTicket, FuelLog, PreTripInspection } from '@/types'
 import { Lightbox } from '@/components/ui/Lightbox'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 
 function getDaysInMonth(year: number, month: number) {
@@ -23,7 +24,8 @@ function fmt(ts: string) {
 }
 
 export default function HistoryPage() {
-  const { profile } = useAuth()
+  const { profile, industry } = useAuth()
+  const trucking = hasTrucking(industry)
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
 
@@ -187,11 +189,11 @@ export default function HistoryPage() {
             <div className="space-y-3">
 
               {/* Stats */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
+              <div className={`grid gap-2 ${trucking ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {trucking && <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayTickets.length}</p>
                   <p className="text-xs text-gray-500">{t('history.loads')}</p>
-                </div>
+                </div>}
                 <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayFuelLogs.length}</p>
                   <p className="text-xs text-gray-500">{t('history.fuelStops')}</p>

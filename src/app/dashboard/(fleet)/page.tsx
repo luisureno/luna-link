@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
+import { SetupGuide } from '@/components/setup/SetupGuide'
 import { UnitMap } from '@/components/units/UnitMap'
 import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -182,6 +183,7 @@ export default function TodayPage() {
       />
 
       <div className="space-y-4 md:space-y-5">
+        <SetupGuide />
         <div className="@container">
           <div className="grid gap-3 @md:grid-cols-3 @3xl:gap-5">
             <SummaryCard
