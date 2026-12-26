@@ -61,12 +61,18 @@ export function SetupGuide() {
       { key: 'job', href: isSolo ? `${base}/jobs?new=1` : `${base}/dispatch?new=1`, done: job },
     ]
     setSteps(loaded)
-    if (loaded.some(step => !step.done) && !localStorage.getItem(welcomeKey)) setWelcome(true)
+    if (loaded.some(step => !step.done)) await welcomeOnce()
   }
 
-  function closeWelcome() {
+  /** Once per person, on any device. It counts as seen when it opens, so leaving without closing it does not bring it back. */
+  async function welcomeOnce() {
+    if (localStorage.getItem(welcomeKey)) return
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
     localStorage.setItem(welcomeKey, '1')
-    setWelcome(false)
+    if (user.user_metadata?.welcome_seen) return
+    setWelcome(true)
+    await supabase.auth.updateUser({ data: { welcome_seen: true } })
   }
 
   function hide() {
@@ -106,12 +112,12 @@ export function SetupGuide() {
       <Link href={`${base}/how`} className={`${outlineButton} mt-4 w-full`}>{t('setup.watch')}</Link>
 
       {welcome && (
-        <Modal title={t('setup.welcome').replace('{name}', profile!.full_name.split(' ')[0])} onClose={closeWelcome}>
+        <Modal title={t('setup.welcome').replace('{name}', profile!.full_name.split(' ')[0])} onClose={() => setWelcome(false)}>
           <div className="space-y-5 p-5">
             <p className="text-base text-ink">{t('setup.welcomeText')}</p>
             <div className="flex flex-col gap-3">
-              <Link href={`${base}/how`} onClick={closeWelcome} className={`${primaryButton} w-full`}>{t('setup.watch')}</Link>
-              <button onClick={closeWelcome} className={`${outlineButton} w-full`}>{t('setup.start')}</button>
+              <Link href={`${base}/how`} onClick={() => setWelcome(false)} className={`${primaryButton} w-full`}>{t('setup.watch')}</Link>
+              <button onClick={() => setWelcome(false)} className={`${outlineButton} w-full`}>{t('setup.start')}</button>
             </div>
           </div>
         </Modal>
