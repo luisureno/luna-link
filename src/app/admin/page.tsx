@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Copy, Check, ExternalLink, X } from 'lucide-react'
+import { InviteCompany } from '@/components/admin/InviteCompany'
 import { PUBLIC_PLANS, type PublicPlanId } from '@/lib/plans-public'
 
 interface CompanyRequest {
@@ -125,6 +126,8 @@ function AdminDashboard() {
 
         {onboardResult && <OnboardSuccessCard result={onboardResult} onClose={() => setOnboardResult(null)} />}
 
+        <div className="mb-8"><InviteCompany /></div>
+
         {/* Pending requests */}
         <section className="mb-8">
           <h2 className="text-sm font-semibold text-gray-900 mb-3">
@@ -164,7 +167,7 @@ function AdminDashboard() {
 
         {/* Onboard form */}
         <section className="mb-8">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">New company</h2>
+          <h2 className="text-sm font-semibold text-gray-900 mb-3">Or make the account for them</h2>
           <OnboardForm
             prefill={prefill}
             onClearPrefill={() => setPrefill(null)}
