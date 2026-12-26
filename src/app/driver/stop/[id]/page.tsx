@@ -10,6 +10,7 @@ import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
+import { StopPhoto } from '@/components/photos/StopPhoto'
 import { UnitPicker } from '@/components/units/UnitPicker'
 import { formatTime, mapsUrl } from '@/lib/format'
 import { byTime } from '@/lib/stops'
@@ -241,6 +242,8 @@ export default function DriverStopPage() {
         </section>
 
         {pickUnits && <UnitPicker likely={choices.likely} all={choices.all} picked={picked} wanted={job.unit_count} onChange={setPicked} />}
+
+        {job.job_type && profile && <StopPhoto key={job.id} jobId={job.id} userId={profile.id} />}
       </div>
 
       <footer className="sticky bottom-0 space-y-3 border-t border-line bg-white px-5 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">

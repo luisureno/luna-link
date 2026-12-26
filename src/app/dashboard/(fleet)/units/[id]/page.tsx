@@ -11,17 +11,22 @@ import { AppLoader } from '@/components/AppLoader'
 import { Card } from '@/components/ui/Card'
 import { outlineButton, primaryButton, smallButton } from '@/components/ui/buttons'
 import { chip } from '@/components/trucks/styles'
+import { PhotoButton } from '@/components/photos/PhotoButton'
+import { Lightbox } from '@/components/ui/Lightbox'
 import { PlaceForm } from '@/components/units/PlaceForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
 import { UnitMap } from '@/components/units/UnitMap'
 import { formatDate, formatDateTime, mapsUrl } from '@/lib/format'
 import { currentSpot, recordUnits, undoUnits, unitState, unitStateChip, type Place, type Spot, type Unit, type UnitAction } from '@/lib/units'
 import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
+import { PHOTO_COLUMNS, photoLinks, removePhotos, type ServicePhoto } from '@/lib/photos'
 import type { Client } from '@/types'
 
 interface UnitEvent {
   id: number
   action: UnitAction | 'added'
+  batch: string
+  dispatch_id: string | null
   customer_name: string | null
   address: string | null
   created_at: string
@@ -42,7 +47,11 @@ export default function UnitPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [open, setOpen] = useState<'edit' | 'place' | null>(null)
   const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null)
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void; photoFor?: string } | null>(null)
+  /** Null until photos are set up in the database. */
+  const [photos, setPhotos] = useState<ServicePhoto[] | null>(null)
+  const [links, setLinks] = useState<Record<string, string>>({})
+  const [large, setLarge] = useState<string | null>(null)
 
   const companyId = profile?.company_id
   const base = accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
@@ -56,7 +65,7 @@ export default function UnitPage() {
   async function load() {
     const [unitRes, eventsRes, customersRes, loadedRepeats] = await Promise.all([
       supabase.from('units').select('*').eq('company_id', companyId!).eq('id', id).single(),
-      supabase.from('unit_events').select('id, action, customer_name, address, created_at, users(full_name)').eq('unit_id', id).order('id', { ascending: false }).limit(HISTORY),
+      supabase.from('unit_events').select('id, action, batch, dispatch_id, customer_name, address, created_at, users(full_name)').eq('unit_id', id).order('id', { ascending: false }).limit(HISTORY),
       supabase.from('clients').select('*').eq('company_id', companyId!).order('name'),
       loadRepeats(supabase, companyId!),
     ])
@@ -67,8 +76,25 @@ export default function UnitPage() {
     setLoadFailed(false)
     setUnit(unitRes.data as Unit)
     setEvents(eventsRes.data as unknown as UnitEvent[])
+    await loadPhotos(eventsRes.data as unknown as UnitEvent[])
     setCustomers(customersRes.data)
     setRepeats(loadedRepeats)
+  }
+
+  async function loadPhotos(history: UnitEvent[]) {
+    if (history.length === 0) return
+    const jobIds = [...new Set(history.flatMap(e => e.dispatch_id ?? []))]
+    const mine = [`batch.in.(${history.map(e => e.batch).join(',')})`, ...(jobIds.length > 0 ? [`dispatch_id.in.(${jobIds.join(',')})`] : [])]
+    const { data, error } = await supabase.from('service_photos').select(PHOTO_COLUMNS).or(mine.join(',')).order('created_at', { ascending: false })
+    if (error) return
+    setPhotos(data as ServicePhoto[])
+    setLinks(await photoLinks(supabase, data as ServicePhoto[]))
+  }
+
+  /** A link to the photo taken with this piece of work, if there is one. */
+  function photoOf(event: UnitEvent | undefined) {
+    const photo = event && photos?.find(p => p.batch === event.batch || (!!event.dispatch_id && p.dispatch_id === event.dispatch_id))
+    return photo ? links[photo.path] : undefined
   }
 
   async function record(action: UnitAction, more: { place?: Place; spot?: Spot } = {}): Promise<boolean> {
@@ -77,7 +103,7 @@ export default function UnitPage() {
     const saved = await recordUnits(supabase, { batch, unitIds: [id], action, ...more })
     if (saved) {
       setOpen(null)
-      setNotice({ text: t(`unit.did.${action}`), undo: () => undo(batch) })
+      setNotice({ text: t(`unit.did.${action}`), undo: () => undo(batch), photoFor: action === 'serviced' ? batch : undefined })
       await load()
     } else {
       setNotice({ text: t('stop.saveError') })
@@ -89,6 +115,10 @@ export default function UnitPage() {
   async function undo(batch: string) {
     const result = await undoUnits(supabase, batch)
     if (result === 'failed') return setNotice({ text: t('stop.saveError'), undo: () => undo(batch) })
+    if (result === 'ok') {
+      const { data } = await supabase.from('service_photos').select(PHOTO_COLUMNS).eq('batch', batch)
+      await removePhotos(supabase, (data ?? []) as ServicePhoto[])
+    }
     setNotice({ text: t(result === 'ok' ? 'unit.undone' : 'unit.undoLate') })
     await load()
   }
@@ -140,6 +170,7 @@ export default function UnitPage() {
 
   const state = unitState(unit)
   const out = !!unit.out_since
+  const servicePhoto = photoOf(events.find(e => e.action === 'serviced'))
   const late = unit.is_active ? daysOverdue(unit, repeats) : 0
 
   return (
@@ -159,9 +190,20 @@ export default function UnitPage() {
       </div>
 
       {notice && (
-        <div role="status" className="mb-5 flex min-h-14 items-center justify-between gap-4 rounded-control border border-line bg-white px-4 py-2">
+        <div role="status" className="mb-5 flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-line bg-white px-4 py-2">
           <p className="text-base font-semibold text-ink">{notice.text}</p>
-          {notice.undo && <button onClick={notice.undo} className={smallButton}>{t('stop.undo')}</button>}
+          <div className="flex flex-wrap gap-2">
+            {photos && notice.photoFor && (
+              <PhotoButton
+                of={{ batch: notice.photoFor }}
+                label={t('photo.add')}
+                className={smallButton}
+                onSaved={async () => { setNotice({ text: t('photo.saved'), undo: notice.undo }); await load() }}
+                onProblem={text => text && setNotice({ ...notice, text })}
+              />
+            )}
+            {notice.undo && <button onClick={notice.undo} className={smallButton}>{t('stop.undo')}</button>}
+          </div>
         </div>
       )}
 
@@ -174,7 +216,13 @@ export default function UnitPage() {
               <p className="text-base text-muted">{t('unit.since').replace('{date}', formatDate(unit.out_since))}</p>
             </>
           ) : <p className="text-lg text-ink">{t('unit.state.yard')}</p>}
-          <p className="text-base text-muted">{unit.last_serviced_at ? t('unit.lastService').replace('{date}', formatDate(unit.last_serviced_at)) : t('unit.neverServiced')}</p>
+          <p className="text-base text-muted">{unit.last_serviced_at ? t('unit.lastService').replace('{date}', formatDateTime(unit.last_serviced_at)) : t('unit.neverServiced')}</p>
+          {servicePhoto && (
+            <button type="button" onClick={() => setLarge(servicePhoto)} className="mt-3 block w-full max-w-sm overflow-hidden rounded-control border border-line bg-fill">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={servicePhoto} alt={t('photo.last')} className="h-52 w-full object-cover" />
+            </button>
+          )}
           {late > 0 && <p className="text-base font-semibold text-alert">{t(late === 1 ? 'unit.lateOne' : 'unit.lateDays').replace('{count}', String(late))}</p>}
           {out && unit.lat !== null && <UnitMap units={onMap} base={base} className="mt-4 h-[240px]" />}
           {out && unit.is_active && (
@@ -199,13 +247,24 @@ export default function UnitPage() {
 
         <Card title={t('unit.history')}>
           <ul className="divide-y divide-line">
-            {events.map(event => (
-              <li key={event.id} className="py-2.5 first:pt-0 last:pb-0">
-                <p className="break-words text-base font-semibold text-ink">{[t(`unit.did.${event.action}`).replace(/\.$/, ''), event.customer_name].filter(Boolean).join(' · ')}</p>
-                {event.address && <p className="break-words text-[15px] text-muted">{event.address}</p>}
-                <p className="text-[15px] text-muted">{[formatDateTime(event.created_at), event.users?.full_name].filter(Boolean).join(' · ')}</p>
-              </li>
-            ))}
+            {events.map(event => {
+              const photo = photoOf(event)
+              return (
+                <li key={event.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="break-words text-base font-semibold text-ink">{[t(`unit.did.${event.action}`).replace(/\.$/, ''), event.customer_name].filter(Boolean).join(' · ')}</p>
+                    {event.address && <p className="break-words text-[15px] text-muted">{event.address}</p>}
+                    <p className="text-[15px] text-muted">{[formatDateTime(event.created_at), event.users?.full_name].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  {photo && (
+                    <button type="button" onClick={() => setLarge(photo)} aria-label={t('photo.open')} className="h-16 w-16 shrink-0 overflow-hidden rounded-control border border-line bg-fill">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </Card>
 
@@ -215,6 +274,7 @@ export default function UnitPage() {
         </div>
       </div>
 
+      <Lightbox src={large} onClose={() => setLarge(null)} />
       {open === 'edit' && <UnitForm unit={unit} customers={customers} onClose={() => setOpen(null)} onSave={saveEdit} />}
       {open === 'place' && <PlaceForm customers={customers} onClose={() => setOpen(null)} onSave={place => record('delivered', { place })} />}
     </div>
