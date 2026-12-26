@@ -4,12 +4,15 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import type { User, Role, AccountType } from '@/types'
+import type { Industry } from '@/lib/industry'
 
 interface AuthContextValue {
   supabaseUser: SupabaseUser | null
   profile: User | null
   role: Role | null
   accountType: AccountType | null
+  /** What kind of business it is. Decides if the trucking screens show. */
+  industry: Industry | null
   loading: boolean
   signOut: () => Promise<void>
 }
@@ -19,6 +22,7 @@ const AuthContext = createContext<AuthContextValue>({
   profile: null,
   role: null,
   accountType: null,
+  industry: null,
   loading: true,
   signOut: async () => {},
 })
@@ -27,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null)
   const [profile, setProfile] = useState<User | null>(null)
   const [accountType, setAccountType] = useState<AccountType | null>(null)
+  const [industry, setIndustry] = useState<Industry | null>(null)
   const [loading, setLoading] = useState(true)
   const supabase = useMemo(() => createClient(), [])
   /** Whose profile is loaded now. */
@@ -62,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loadedUserId.current = null
         setProfile(null)
         setAccountType(null)
+        setIndustry(null)
         setLoading(false)
       }
     })
@@ -70,15 +76,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase])
 
   async function fetchProfile(userId: string) {
-    const { data } = await supabase
-      .from('users')
-      .select('*, companies(account_type, name)')
-      .eq('id', userId)
-      .single()
+    const load = (columns: string) => supabase.from('users').select(`*, companies(${columns})`).eq('id', userId).single()
+    let { data, error } = await load('account_type, name, industry')
+    // Migration 021 has not been run yet
+    if (error?.code === '42703') ({ data, error } = await load('account_type, name'))
     if (data) {
       loadedUserId.current = userId
-      setProfile(data)
-      setAccountType(((data as unknown) as { companies?: { account_type?: AccountType } }).companies?.account_type ?? null)
+      const loaded = data as unknown as User & { companies?: { account_type?: AccountType; industry?: Industry } }
+      setProfile(loaded)
+      setAccountType(loaded.companies?.account_type ?? null)
+      setIndustry(loaded.companies?.industry ?? null)
     }
     setLoading(false)
   }
@@ -93,8 +100,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo<AuthContextValue>(
-    () => ({ supabaseUser, profile, role: profile?.role ?? null, accountType, loading, signOut }),
-    [supabaseUser, profile, accountType, loading]
+    () => ({ supabaseUser, profile, role: profile?.role ?? null, accountType, industry, loading, signOut }),
+    [supabaseUser, profile, accountType, industry, loading]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { User, DollarSign, Building2, Sparkles, ArrowUpRight, Check, Copy, Globe } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { daysLeftInTrial } from '@/lib/plan-limits'
 import type { Company, Plan } from '@/types'
@@ -13,7 +14,8 @@ import { AppLoader } from '@/components/AppLoader'
 import { CheckListCard } from '@/components/trucks/CheckListCard'
 
 export default function SoloSettingsPage() {
-  const { profile, signOut } = useAuth()
+  const { profile, industry, signOut } = useAuth()
+  const trucking = hasTrucking(industry)
   const { lang, setLang } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
 
@@ -273,7 +275,7 @@ export default function SoloSettingsPage() {
       </form>
 
       {/* Pay rate */}
-      <form onSubmit={savePay} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">
+      {trucking && <form onSubmit={savePay} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2 mb-1">
           <DollarSign size={14} className="text-gray-700" />
           <h2 className="text-sm font-semibold text-gray-900">How you pay yourself</h2>
@@ -317,7 +319,7 @@ export default function SoloSettingsPage() {
             {savingPay ? 'Saving…' : 'Save pay rate'}
           </button>
         </div>
-      </form>
+      </form>}
 
       {/* Company */}
       <form onSubmit={saveCompany} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">

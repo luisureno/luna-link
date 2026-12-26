@@ -5,22 +5,26 @@ import { ChevronRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { hasTrucking } from '@/lib/industry'
 import { BRAND } from '@/lib/brand'
 
 const row = 'flex w-full items-center justify-between gap-3 min-h-14 px-4 bg-white border border-line rounded-control text-base font-semibold text-ink text-left'
 
 export default function MorePage() {
-  const { accountType, signOut } = useAuth()
+  const { accountType, industry, signOut } = useAuth()
   const { t } = useLanguage()
 
+  const trucking = hasTrucking(industry)
   const links = accountType === 'solo'
     ? [
+        { href: '/dashboard/solo/how', label: t('how.title') },
         { href: '/dashboard/solo/trucks', label: t('truck.title') },
-        { href: '/dashboard/solo/loads', label: t('job.loadHistory') },
+        ...(trucking ? [{ href: '/dashboard/solo/loads', label: t('job.loadHistory') }] : []),
         { href: '/dashboard/solo/settings', label: t('nav.settings') },
       ]
     : [
-        { href: '/dashboard/tickets', label: t('sidebar.tickets') },
+        { href: '/dashboard/how', label: t('how.title') },
+        ...(trucking ? [{ href: '/dashboard/tickets', label: t('sidebar.tickets') }] : []),
         { href: '/dashboard/drivers', label: t('sidebar.drivers') },
         { href: '/dashboard/trucks', label: t('truck.title') },
         { href: '/dashboard/activity', label: t('sidebar.activity') },
