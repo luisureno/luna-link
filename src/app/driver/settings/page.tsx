@@ -74,7 +74,7 @@ export default function DriverSettingsPage() {
       <h1 className="text-xl font-semibold text-gray-900">{t('settings.title')}</h1>
 
       {/* Profile */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
         <div className="p-4 flex items-center gap-4 border-b border-gray-100">
           <div className="relative">
             <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden text-xl font-bold text-gray-600">
@@ -86,7 +86,7 @@ export default function DriverSettingsPage() {
             </div>
             <button
               onClick={() => fileRef.current?.click()}
-              className="absolute bottom-0 right-0 w-6 h-6 bg-[#1a1a1a] rounded-full flex items-center justify-center"
+              className="absolute bottom-0 right-0 w-6 h-6 bg-ink rounded-full flex items-center justify-center"
             >
               <Camera size={12} className="text-white" />
             </button>
@@ -129,7 +129,7 @@ export default function DriverSettingsPage() {
 
       {/* Pay Info */}
       {profile.pay_type && (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
           <p className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('settings.payRate')}</p>
           <div className="flex items-center gap-3 px-4 py-3.5">
             <DollarSign size={16} className="text-gray-400 shrink-0" />
@@ -150,7 +150,7 @@ export default function DriverSettingsPage() {
       )}
 
       {/* Preferences */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
         <p className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('settings.preferences')}</p>
         <div className="px-4 py-3.5 flex items-center gap-3">
           <Globe size={16} className="text-gray-400 shrink-0" />
@@ -161,9 +161,9 @@ export default function DriverSettingsPage() {
                 <button
                   key={l.code}
                   onClick={() => setLang(l.code)}
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                  className={`flex-1 py-2 rounded-control text-sm font-medium border transition-colors ${
                     lang === l.code
-                      ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]'
+                      ? 'bg-ink text-white border-ink'
                       : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                   }`}
                 >
@@ -176,7 +176,7 @@ export default function DriverSettingsPage() {
       </div>
 
       {/* Security */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
         <p className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('settings.security')}</p>
         {!changingPassword ? (
           <button
@@ -194,27 +194,27 @@ export default function DriverSettingsPage() {
               placeholder={t('settings.newPassword')}
               value={pwForm.next}
               onChange={e => setPwForm(p => ({ ...p, next: e.target.value }))}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gray-400"
+              className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm outline-none focus:border-gray-400"
             />
             <input
               type="password"
               placeholder={t('settings.confirmPassword')}
               value={pwForm.confirm}
               onChange={e => setPwForm(p => ({ ...p, confirm: e.target.value }))}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gray-400"
+              className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm outline-none focus:border-gray-400"
             />
             {pwError && <p className="text-xs text-red-600">{pwError}</p>}
             {pwSuccess && <p className="text-xs text-green-600">{t('settings.passwordUpdated')}</p>}
             <div className="flex gap-2">
               <button
                 onClick={() => { setChangingPassword(false); setPwForm({ next: '', confirm: '' }); setPwError(null) }}
-                className="flex-1 py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-600"
+                className="flex-1 min-h-12 py-2 border border-gray-200 rounded-control text-sm font-medium text-gray-600"
               >
                 {t('settings.cancel')}
               </button>
               <button
                 onClick={handleChangePassword}
-                className="flex-1 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-sm font-semibold"
+                className="flex-1 min-h-12 py-2 bg-ink text-white rounded-control text-sm font-semibold"
               >
                 {t('settings.update')}
               </button>
@@ -224,7 +224,7 @@ export default function DriverSettingsPage() {
       </div>
 
       {/* Sign Out */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
         <button
           onClick={handleSignOut}
           disabled={signingOut}

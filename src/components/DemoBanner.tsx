@@ -20,7 +20,7 @@ export function DemoBanner() {
         {OPEN_TO_PUBLIC && (
           <Link
             href="/signup"
-            className="flex-shrink-0 px-3 py-1 bg-white text-blue-700 rounded text-xs font-semibold hover:bg-blue-50"
+            className="flex-shrink-0 px-3 py-1 bg-white text-blue-700 rounded-control text-xs font-semibold hover:bg-blue-50"
           >
             Sign up free
           </Link>

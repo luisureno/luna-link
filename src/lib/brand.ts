@@ -13,3 +13,10 @@ export const BRAND = {
  * The home page, driver invite links (/join) and the admin page keep working.
  */
 export const OPEN_TO_PUBLIC: boolean = false
+
+/** Show "Ask for access" on the home page? Requests land on /admin; no account is made until you create it there. */
+export const ACCEPTS_REQUESTS: boolean = true
+
+/** Is every plan free? When true, no price, card or cancel section shows, and free trials never run out. */
+export const FREE_FOR_NOW: boolean = true
+export const FREE_LABEL = 'Free for now'

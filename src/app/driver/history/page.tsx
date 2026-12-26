@@ -134,11 +134,11 @@ export default function HistoryPage() {
       <h1 className="text-xl font-semibold text-gray-900 mb-4">{t('history.title')}</h1>
 
       {/* Calendar */}
-      <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
+      <div className="bg-white border border-gray-200 rounded-card p-4 mb-4">
         <div className="flex items-center justify-between mb-4">
-          <button onClick={prevMonth} className="p-1 hover:bg-gray-100 rounded"><ChevronLeft size={18} /></button>
+          <button onClick={prevMonth} className="p-1 hover:bg-gray-100 rounded-control"><ChevronLeft size={18} /></button>
           <span className="text-sm font-medium">{monthName}</span>
-          <button onClick={nextMonth} className="p-1 hover:bg-gray-100 rounded"><ChevronRight size={18} /></button>
+          <button onClick={nextMonth} className="p-1 hover:bg-gray-100 rounded-control"><ChevronRight size={18} /></button>
         </div>
 
         <div className="grid grid-cols-7 gap-1 text-center mb-1">
@@ -160,8 +160,8 @@ export default function HistoryPage() {
               <button
                 key={day}
                 onClick={() => selectDate(dateStr)}
-                className={`relative py-2 rounded text-sm font-medium ${
-                  isSelected ? 'bg-[#1a1a1a] text-white' : isToday ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50'
+                className={`relative py-2 rounded-control text-sm font-medium ${
+                  isSelected ? 'bg-ink text-white' : isToday ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 {day}
@@ -182,21 +182,21 @@ export default function HistoryPage() {
           </h2>
 
           {loadingDay ? (
-            <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded animate-pulse" />)}</div>
+            <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
           ) : (
             <div className="space-y-3">
 
               {/* Stats */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayTickets.length}</p>
                   <p className="text-xs text-gray-500">{t('history.loads')}</p>
                 </div>
-                <div className="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayFuelLogs.length}</p>
                   <p className="text-xs text-gray-500">{t('history.fuelStops')}</p>
                 </div>
-                <div className={`border rounded-lg p-3 text-center ${dayInspection?.overall_status === 'passed' ? 'bg-green-50 border-green-200' : dayInspection?.overall_status === 'failed' ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}`}>
+                <div className={`border rounded-control p-3 text-center ${dayInspection?.overall_status === 'passed' ? 'bg-green-50 border-green-200' : dayInspection?.overall_status === 'failed' ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}`}>
                   <p className="text-xl font-semibold text-gray-900">
                     {dayInspection ? (dayInspection.overall_status === 'passed' ? '✓' : '⚠') : '—'}
                   </p>
@@ -206,7 +206,7 @@ export default function HistoryPage() {
 
               {/* Pre-Trip Inspection */}
               {dayInspection && (
-                <div className={`bg-white border rounded-lg p-4 ${dayInspection.overall_status === 'failed' ? 'border-red-200' : 'border-gray-200'}`}>
+                <div className={`bg-white border rounded-card p-4 ${dayInspection.overall_status === 'failed' ? 'border-red-200' : 'border-gray-200'}`}>
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-medium text-gray-900">{t('history.inspectionTitle')}</h3>
                     <div className="flex items-center gap-2">
@@ -218,7 +218,7 @@ export default function HistoryPage() {
                           href={dayInspection.pdf_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-control text-xs font-medium"
                         >
                           <Download size={13} />
                           {t('history.pdf')}
@@ -240,7 +240,7 @@ export default function HistoryPage() {
                           <button
                             type="button"
                             onClick={() => setLightbox(item.photo_url)}
-                            className="block w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50 ml-4"
+                            className="block w-full rounded-control overflow-hidden border border-gray-200 bg-gray-50 ml-4"
                           >
                             <img src={item.photo_url} alt={item.label} className="w-full object-cover h-28" />
                             <p className="text-[10px] text-center text-gray-400 py-1">Tap to view full screen</p>
@@ -254,7 +254,7 @@ export default function HistoryPage() {
 
               {/* Load Tickets */}
               {dayTickets.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-gray-100">
                     <h3 className="text-sm font-medium text-gray-900">{t('history.loadTickets')} · {dayTickets.length}</h3>
                   </div>
@@ -285,7 +285,7 @@ export default function HistoryPage() {
                               {photoUrl && (
                                 <button
                                   onClick={() => setLightbox(photoUrl)}
-                                  className="block w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+                                  className="block w-full rounded-control overflow-hidden border border-gray-200 bg-gray-50"
                                 >
                                   <img src={photoUrl} alt="Scanned ticket" className="w-full object-contain max-h-48" />
                                   <p className="text-xs text-center text-gray-400 py-1">{t('history.tapFullScreen')}</p>
@@ -294,7 +294,7 @@ export default function HistoryPage() {
                               {Object.keys(fields).length > 0 && (
                                 <div className="grid grid-cols-2 gap-2">
                                   {Object.entries(fields).map(([key, value]) => (
-                                    <div key={key} className="bg-white border border-gray-200 rounded-lg px-3 py-2">
+                                    <div key={key} className="bg-white border border-gray-200 rounded-control px-3 py-2">
                                       <p className="text-[10px] text-gray-400 mb-0.5">{fieldLabels[key] ?? key.replace(/_/g, ' ')}</p>
                                       <input
                                         value={key === 'ticket_date' ? formatDate(value) : value}
@@ -308,7 +308,7 @@ export default function HistoryPage() {
                               <button
                                 onClick={() => saveTicket(ticket.id)}
                                 disabled={saving[ticket.id]}
-                                className="w-full py-2.5 bg-[#1a1a1a] text-white rounded-xl text-sm font-semibold disabled:opacity-60"
+                                className="w-full min-h-12 py-2 bg-ink text-white rounded-control text-sm font-semibold disabled:opacity-60"
                               >
                                 {saving[ticket.id] ? t('ticket.saving') : t('ticket.saveChanges')}
                               </button>
@@ -323,7 +323,7 @@ export default function HistoryPage() {
 
               {/* Fuel Logs */}
               {dayFuelLogs.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                     <h3 className="text-sm font-medium text-gray-900">{t('history.fuelStopsTitle')} · {dayFuelLogs.length}</h3>
                     <span className="text-sm font-semibold text-gray-700">${fuelTotal.toFixed(2)}</span>
@@ -349,7 +349,7 @@ export default function HistoryPage() {
                               {f.receipt_url && (
                                 <button
                                   onClick={() => setLightbox(f.receipt_url!)}
-                                  className="flex-1 rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+                                  className="flex-1 rounded-control overflow-hidden border border-gray-200 bg-gray-50"
                                 >
                                   <img src={f.receipt_url} alt="Fuel receipt" className="w-full object-cover h-28" />
                                   <p className="text-[10px] text-center text-gray-400 py-1">{t('history.fuelReceipt')}</p>
@@ -358,7 +358,7 @@ export default function HistoryPage() {
                               {(f as any).def_receipt_url && (
                                 <button
                                   onClick={() => setLightbox((f as any).def_receipt_url)}
-                                  className="flex-1 rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+                                  className="flex-1 rounded-control overflow-hidden border border-gray-200 bg-gray-50"
                                 >
                                   <img src={(f as any).def_receipt_url} alt="DEF receipt" className="w-full object-cover h-28" />
                                   <p className="text-[10px] text-center text-gray-400 py-1">{t('history.defReceipt')}</p>

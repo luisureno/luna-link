@@ -75,7 +75,7 @@ export function DocumentScanner({ onCapture, onCancel }: DocumentScannerProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col">
+    <div className="fixed inset-0 z-[3000] bg-black flex flex-col">
       {/* Flash overlay */}
       {flashActive && <div className="absolute inset-0 z-10 bg-white pointer-events-none" />}
 
@@ -139,9 +139,9 @@ export function DocumentScanner({ onCapture, onCancel }: DocumentScannerProps) {
       </div>
 
       {/* Bottom controls */}
-      <div className="bg-black h-28 flex items-center justify-between px-10 flex-shrink-0">
+      <div className="bg-black h-[calc(7rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] flex items-center justify-between px-10 flex-shrink-0">
         {/* Cancel */}
-        <button onClick={onCancel} className="w-10 h-10 flex items-center justify-center rounded-full bg-white/10">
+        <button onClick={onCancel} aria-label="Cancel" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10">
           <X size={20} className="text-white" />
         </button>
 
@@ -155,7 +155,7 @@ export function DocumentScanner({ onCapture, onCancel }: DocumentScannerProps) {
         </button>
 
         {/* Spacer */}
-        <div className="w-10" />
+        <div className="w-14" />
       </div>
 
       <canvas ref={canvasRef} className="hidden" />

@@ -1,409 +1,248 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, X } from 'lucide-react'
-import { useForm } from 'react-hook-form'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
-import { PageHeader } from '@/components/ui/PageHeader'
-import { StatusBadge } from '@/components/ui/StatusBadge'
-import type { Dispatch, Client, User } from '@/types'
-import { formatDate, mapsUrl } from '@/lib/format'
+import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
+import { Card } from '@/components/ui/Card'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { outlineButton, primaryButton, smallButton } from '@/components/ui/buttons'
+import { JobForm, findCustomer, type JobFormValues } from '@/components/jobs/JobForm'
+import { formatDate, formatTime, localToday, mapsUrl } from '@/lib/format'
+import { jobSummary } from '@/lib/jobs'
+import { makeRepeatJobs, saveRepeat } from '@/lib/repeats'
+import { byTime, isJobDone } from '@/lib/stops'
+import { isMissingTable } from '@/lib/trucks'
+import type { AssignmentStatus, Client, Dispatch, User } from '@/types'
 
-const MATERIALS = [
-  'Dirt', 'Fill Dirt', 'Gravel', 'Crushed Rock', 'Sand', 'Concrete Sand',
-  'Asphalt', 'Base Material', 'Debris', 'Rip Rap', 'Other',
-]
-
-interface DispatchForm {
-  client_id: string
-  job_site_address: string
-  scheduled_date: string
-  scheduled_time: string
-  hauling: string
-  billing_type: 'per_load' | 'per_hour'
-  hours_per_load: string
-  po_number: string
-  notes: string
+type ListedJob = Dispatch & {
+  /** Set when it came from repeat service. */
+  repeat_id?: string | null
+  clients: { name: string } | null
+  dispatch_assignments: { status: AssignmentStatus; truck_id?: string | null; users: { full_name: string } | null }[]
 }
 
-export default function DispatchPage() {
-  const { profile } = useAuth()
+type State = 'planned' | 'late' | 'done'
+
+const chips: Record<State, string> = {
+  planned: 'bg-fill text-ink',
+  late: 'bg-alert text-white',
+  done: 'bg-ok text-white',
+}
+
+/** How many days of coming jobs to show before "See all". */
+const DAYS_SHOWN = 7
+
+/** How far back to look for jobs nobody finished. */
+const LATE_DAYS = 60
+
+/** Use a negative number for days from now. */
+function daysAgo(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export default function JobsPage() {
+  const { profile, accountType } = useAuth()
+  const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
-  const [showModal, setShowModal] = useState(false)
-  const [dispatches, setDispatches] = useState<(Dispatch & { clients: Client })[]>([])
-  const [clients, setClients] = useState<Client[]>([])
+  const [jobs, setJobs] = useState<ListedJob[] | null>(null)
+  const [customers, setCustomers] = useState<Client[]>([])
   const [drivers, setDrivers] = useState<User[]>([])
-  const [selectedDrivers, setSelectedDrivers] = useState<string[]>([])
-  const [clientMode, setClientMode] = useState<'existing' | 'new'>('new')
-  const [newClientName, setNewClientName] = useState('')
-  const [formError, setFormError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
+  const [truckNames, setTruckNames] = useState<Map<string, string>>(new Map())
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; undoId?: string } | null>(null)
 
-  const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<DispatchForm>({
-    defaultValues: {
-      scheduled_date: new Date().toISOString().split('T')[0],
-      billing_type: 'per_load',
-    }
-  })
-
-  const billingType = watch('billing_type')
+  const companyId = profile?.company_id
+  const isSolo = accountType === 'solo'
+  const today = localToday()
 
   useEffect(() => {
-    if (!profile?.company_id) return
-    loadData()
-  }, [profile?.company_id])
+    if (!companyId) return
+    load()
+    // The "New job" button on Today opens the form straight away
+    if (new URLSearchParams(window.location.search).has('new')) {
+      setShowForm(true)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId])
 
-  async function loadData() {
-    const cid = profile!.company_id
-    const today = new Date().toISOString().split('T')[0]
-
-    const [dispatchesRes, clientsRes, driversRes] = await Promise.all([
-      supabase.from('dispatches').select('*, clients(*)').eq('company_id', cid).gte('scheduled_date', today).neq('status', 'cancelled').order('scheduled_date'),
-      supabase.from('clients').select('*').eq('company_id', cid).order('name'),
-      supabase.from('users').select('*').eq('company_id', cid).eq('role', 'driver').eq('is_active', true).order('full_name'),
+  async function load() {
+    await makeRepeatJobs(supabase, companyId!)
+    const [jobsRes, customersRes, driversRes, trucksRes] = await Promise.all([
+      supabase.from('dispatches').select('*, clients(name), dispatch_assignments(*, users(full_name))').eq('company_id', companyId!).gte('scheduled_date', daysAgo(LATE_DAYS)).neq('status', 'cancelled'),
+      supabase.from('clients').select('*').eq('company_id', companyId!).order('name'),
+      supabase.from('users').select('*').eq('company_id', companyId!).eq('role', 'driver').eq('is_active', true).order('full_name'),
+      supabase.from('trucks').select('id, name').eq('company_id', companyId!),
     ])
-
-    setDispatches((dispatchesRes.data ?? []) as any)
-    setClients(clientsRes.data ?? [])
+    if (jobsRes.error || customersRes.error || driversRes.error || (trucksRes.error && !isMissingTable(trucksRes.error))) {
+      setLoadFailed(true)
+      return
+    }
+    setLoadFailed(false)
+    // Keep old jobs only when they still need doing. Trucking jobs were never marked done, so those stay hidden.
+    setJobs(((jobsRes.data ?? []) as unknown as ListedJob[])
+      .filter(job => job.scheduled_date >= today || (job.job_type && !isJobDone(job)))
+      .sort(byTime))
+    setCustomers(customersRes.data ?? [])
     setDrivers(driversRes.data ?? [])
-    setLoading(false)
+    setTruckNames(new Map((trucksRes.data ?? []).map(truck => [truck.id, truck.name])))
   }
 
-  async function onSubmit(data: DispatchForm) {
-    setFormError('')
-    if (clientMode === 'new' && !newClientName.trim()) {
-      setFormError('Enter a client name.')
-      return
-    }
-    if (clientMode === 'existing' && !data.client_id) {
-      setFormError('Select a client.')
-      return
-    }
-    if (selectedDrivers.length === 0) {
-      setFormError('Select at least one driver.')
-      return
-    }
-    setSubmitting(true)
+  async function saveJob(values: JobFormValues): Promise<boolean> {
+    const customerName = values.customer.trim()
+    const customer = findCustomer(customers, customerName)
+    // Someone who works alone does every job themselves
+    const driverIds = isSolo ? [profile!.id] : values.driverIds
 
-    let clientId: string | null = data.client_id || null
-    let clientName: string | null = null
-
-    if (clientMode === 'new') {
-      clientName = newClientName.trim()
-      clientId = null
-    } else {
-      clientName = clients.find(c => c.id === clientId)?.name ?? null
+    if (values.type === 'service' && values.every !== '0') {
+      if (!(await saveRepeat(supabase, values, customer?.id ?? null, driverIds))) return false
+      return saved(t('repeat.saved'))
     }
 
-    const autoTitle = [clientName ?? 'Job', data.hauling, formatDate(data.scheduled_date)].filter(Boolean).join(' · ')
-
-    const { data: dispatch, error: dispatchError } = await supabase.from('dispatches').insert({
-      company_id: profile!.company_id,
+    const { data: job, error } = await supabase.from('dispatches').insert({
+      company_id: companyId!,
       dispatcher_id: profile!.id,
-      title: autoTitle,
-      client_id: clientId,
-      client_name: clientMode === 'new' ? clientName : null,
-      job_site_address: data.job_site_address || null,
-      scheduled_date: data.scheduled_date,
-      scheduled_time: data.scheduled_time || null,
-      material_type: data.hauling || null,
-      billing_type: data.billing_type || null,
-      hours_per_load: data.billing_type === 'per_load' && data.hours_per_load ? parseFloat(data.hours_per_load) : null,
-      po_number: data.po_number || null,
-      notes: data.notes || null,
+      title: [customerName, t(`job.${values.type}`), formatDate(values.date)].join(' · '),
+      client_id: customer?.id ?? null,
+      client_name: customer ? null : customerName,
+      job_site_address: values.address.trim(),
+      scheduled_date: values.date,
+      scheduled_time: values.time || null,
+      job_type: values.type,
+      unit_count: values.type === 'special' ? null : values.units,
+      po_number: values.po.trim() || null,
+      notes: values.notes.trim() || null,
       status: 'pending',
-    }).select().single()
+    }).select('id').single()
+    if (error || !job) return false
 
-    if (dispatchError || !dispatch) {
-      setFormError(dispatchError?.message ?? 'Failed to send dispatch. Try again.')
-      setSubmitting(false)
-      return
+    const { error: assignError } = await supabase.from('dispatch_assignments')
+      .insert(driverIds.map(driver_id => ({ dispatch_id: job.id, driver_id, status: 'assigned' })))
+    if (assignError) {
+      // Nobody would see this job, so take it off the list and let them try again
+      await supabase.from('dispatches').update({ status: 'cancelled' }).eq('id', job.id)
+      return false
     }
 
-    await supabase.from('dispatch_assignments').insert(
-      selectedDrivers.map(driver_id => ({ dispatch_id: dispatch.id, driver_id, status: 'assigned' }))
+    return saved(t('job.saved'))
+  }
+
+  async function saved(text: string): Promise<true> {
+    setShowForm(false)
+    // The new job may be later than the days shown
+    setShowAll(true)
+    setNotice({ text })
+    await load()
+    return true
+  }
+
+  async function setCancelled(id: string, cancelled: boolean, repeats = false) {
+    if (cancelled && !confirm(t(repeats ? 'repeat.skipAsk' : 'job.cancelAsk'))) return
+    const { data, error } = await supabase.from('dispatches').update({ status: cancelled ? 'cancelled' : 'pending' }).eq('id', id).select('id')
+    if (error || !data?.length) {
+      setNotice({ text: t('stop.saveError') })
+      return
+    }
+    setNotice(cancelled ? { text: t('job.cancelled'), undoId: id } : { text: t('job.restored') })
+    await load()
+  }
+
+  if (loadFailed && !jobs) {
+    return (
+      <Card>
+        <p className="mb-5 text-lg text-ink">{t('job.loadError')}</p>
+        <button onClick={load} className={primaryButton}>{t('home.tryAgain')}</button>
+      </Card>
     )
-
-    setShowModal(false)
-    reset({ scheduled_date: new Date().toISOString().split('T')[0], billing_type: 'per_load' })
-    setSelectedDrivers([])
-    setClientMode('new')
-    setNewClientName('')
-    setFormError('')
-    await loadData()
-    setSubmitting(false)
   }
+  if (!jobs || accountType === null) return <AppLoader />
 
-  async function cancelDispatch(id: string) {
-    if (!confirm('Cancel this dispatch? The driver will no longer see it.')) return
-    await supabase.from('dispatches').update({ status: 'cancelled' }).eq('id', id)
-    await loadData()
+  const late = jobs.filter(job => job.scheduled_date < today)
+  const byDate = new Map<string, ListedJob[]>()
+  const coming = jobs.filter(job => job.scheduled_date >= today)
+  const shown = showAll ? coming : coming.filter(job => job.scheduled_date < daysAgo(-DAYS_SHOWN))
+  for (const job of shown) {
+    byDate.set(job.scheduled_date, [...(byDate.get(job.scheduled_date) ?? []), job])
   }
-
-  if (loading) return <AppLoader />
+  const groups = [
+    ...(late.length ? [{ key: 'late', title: t('job.lateTitle'), jobs: late }] : []),
+    ...[...byDate].map(([date, items]) => ({ key: date, title: date === today ? `${t('nav.today')}, ${formatDate(date)}` : formatDate(date), jobs: items })),
+  ]
 
   return (
     <div>
       <PageHeader
-        title="Dispatch"
-        subtitle="Send jobs to drivers"
+        title={t('sidebar.jobs')}
+        subtitle={t(isSolo ? 'job.subtitleSolo' : 'job.subtitle')}
         action={
-          <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800">
-            <Plus size={16} /> New Dispatch
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <Link href={isSolo ? '/dashboard/solo/jobs/repeat' : '/dashboard/dispatch/repeat'} className={outlineButton}>{t('repeat.title')}</Link>
+            <button onClick={() => { setNotice(null); setShowForm(true) }} className={primaryButton}><Plus size={20} aria-hidden /> {t('home.newJob')}</button>
+          </div>
         }
       />
 
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-        {dispatches.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-gray-500 text-sm">No dispatches yet. Create your first dispatch above.</p>
-          </div>
-        ) : (
-          <>
-            {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
-              {dispatches.map(d => (
-                <div key={d.id} className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{(d.clients as Client)?.name ?? d.client_name ?? '—'}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {d.material_type && <span>{d.material_type} · </span>}
-                        {d.job_site_address && (
-                          <><a href={mapsUrl(d.job_site_address)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-gray-800">{d.job_site_address}</a>{' · '}</>
-                        )}
-                        {formatDate(d.scheduled_date)}
-                        {d.scheduled_time && ` · ${d.scheduled_time}`}
-                      </p>
-                      {d.billing_type && (
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {d.billing_type === 'per_load'
-                            ? `Per load${d.hours_per_load ? ` · ${d.hours_per_load} hrs guaranteed` : ''}`
-                            : 'Per hour'}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <StatusBadge status={d.status} />
-                      <button
-                        onClick={() => cancelDispatch(d.id)}
-                        className="p-1 text-gray-400 hover:text-red-600"
-                        title="Cancel dispatch"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full min-w-[600px]">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Client</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Hauling</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Address</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Date</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Billing</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Status</th>
-                    <th className="w-10"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {dispatches.map(d => (
-                    <tr key={d.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">{(d.clients as Client)?.name ?? d.client_name ?? '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{d.material_type ?? '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
-                        {d.job_site_address
-                          ? <a href={mapsUrl(d.job_site_address)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-gray-900">{d.job_site_address}</a>
-                          : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
-                        {formatDate(d.scheduled_date)}{d.scheduled_time ? ` · ${d.scheduled_time}` : ''}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
-                        {d.billing_type === 'per_load'
-                          ? `Per load${d.hours_per_load ? ` (${d.hours_per_load} hrs)` : ''}`
-                          : d.billing_type === 'per_hour' ? 'Per hour' : '—'}
-                      </td>
-                      <td className="px-4 py-3"><StatusBadge status={d.status} /></td>
-                      <td className="px-2 py-3">
-                        <button
-                          onClick={() => cancelDispatch(d.id)}
-                          className="p-1 text-gray-400 hover:text-red-600"
-                          title="Cancel dispatch"
-                        >
-                          <X size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* New Dispatch Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-lg w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-base font-medium">New Dispatch</h2>
-              <button onClick={() => { setShowModal(false); setFormError('') }} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
-            </div>
-
-            <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
-
-              {/* Client */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-sm font-medium text-gray-700">Client <span className="text-red-500">*</span></label>
-                  <button
-                    type="button"
-                    onClick={() => setClientMode(m => m === 'existing' ? 'new' : 'existing')}
-                    className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-800"
-                  >
-                    {clientMode === 'new' ? 'Select existing client' : 'Enter new client'}
-                  </button>
-                </div>
-                {clientMode === 'existing' ? (
-                  <>
-                    <select
-                      {...register('client_id', { required: clientMode === 'existing' })}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-900"
-                    >
-                      <option value="">Select client…</option>
-                      {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                    {errors.client_id && <p className="text-xs text-red-600 mt-1">Required</p>}
-                  </>
-                ) : (
-                  <>
-                    <input
-                      value={newClientName}
-                      onChange={e => setNewClientName(e.target.value)}
-                      placeholder="Client name"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
-                    />
-                    {clientMode === 'new' && !newClientName.trim() && submitting && (
-                      <p className="text-xs text-red-600 mt-1">Required</p>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Job Site Address */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Job Site Address</label>
-                <input
-                  {...register('job_site_address')}
-                  placeholder="e.g. 4521 W Camelback Rd, Phoenix, AZ"
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
-                />
-              </div>
-
-              {/* Date + Arrival Time */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Date <span className="text-red-500">*</span></label>
-                  <input type="date" {...register('scheduled_date', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Arrival Time</label>
-                  <input type="time" {...register('scheduled_time')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-                </div>
-              </div>
-
-              {/* Hauling */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">What are you hauling?</label>
-                <select {...register('hauling')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-900">
-                  <option value="">Select…</option>
-                  {MATERIALS.map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-
-              {/* Billing Type */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">How are you charging? <span className="text-red-500">*</span></label>
-                <div className="flex gap-2">
-                  <label className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded border-2 cursor-pointer text-sm font-medium transition-colors ${billingType === 'per_load' ? 'border-[#1a1a1a] bg-gray-50 text-gray-900' : 'border-gray-200 text-gray-500'}`}>
-                    <input type="radio" value="per_load" {...register('billing_type')} className="sr-only" />
-                    Per Load
-                  </label>
-                  <label className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded border-2 cursor-pointer text-sm font-medium transition-colors ${billingType === 'per_hour' ? 'border-[#1a1a1a] bg-gray-50 text-gray-900' : 'border-gray-200 text-gray-500'}`}>
-                    <input type="radio" value="per_hour" {...register('billing_type')} className="sr-only" />
-                    Per Hour
-                  </label>
-                </div>
-
-                {billingType === 'per_load' && (
-                  <div className="mt-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Hours per load <span className="text-xs font-normal text-gray-400">(guaranteed — driver gets paid this even if they finish early)</span></label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      placeholder="e.g. 4"
-                      {...register('hours_per_load')}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* PO Number */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">PO # <span className="text-xs font-normal text-gray-400">(optional — shown to driver when submitting invoice)</span></label>
-                <input {...register('po_number')} placeholder="e.g. PO-10042" className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-
-              {/* Assign Drivers */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Assign Drivers <span className="text-red-500">*</span></label>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto border border-gray-200 rounded p-2">
-                  {drivers.map(driver => (
-                    <label key={driver.id} className="flex items-center gap-2 cursor-pointer p-1.5 hover:bg-gray-50 rounded">
-                      <input
-                        type="checkbox"
-                        checked={selectedDrivers.includes(driver.id)}
-                        onChange={e => setSelectedDrivers(prev => e.target.checked ? [...prev, driver.id] : prev.filter(id => id !== driver.id))}
-                        className="w-4 h-4"
-                      />
-                      <span className="text-sm text-gray-700">{driver.full_name}{driver.truck_number ? ` (${driver.truck_number})` : ''}</span>
-                    </label>
-                  ))}
-                </div>
-                {selectedDrivers.length === 0 && <p className="text-xs text-red-600 mt-1">Select at least one driver</p>}
-              </div>
-
-              {/* Notes for Drivers */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes for Drivers</label>
-                <textarea {...register('notes')} rows={2} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900 resize-none" placeholder="Any special instructions…" />
-              </div>
-
-              {formError && <p className="text-xs text-red-600 -mt-1">{formError}</p>}
-
-              <div className="flex gap-3 pt-2 pb-safe">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">Cancel</button>
-                <button type="submit" disabled={submitting || selectedDrivers.length === 0} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
-                  {submitting ? 'Sending…' : 'Send Dispatch'}
-                </button>
-              </div>
-            </form>
-          </div>
+      {notice && (
+        <div role="status" className="mb-5 flex min-h-14 items-center justify-between gap-4 rounded-control border border-line bg-white px-4 py-2">
+          <p className="text-base font-semibold text-ink">{notice.text}</p>
+          {notice.undoId && <button onClick={() => setCancelled(notice.undoId!, false)} className={smallButton}>{t('stop.undo')}</button>}
         </div>
+      )}
+
+      {groups.length === 0 ? (
+        <Card><p className="text-lg text-muted">{t(coming.length > 0 ? 'job.noneSoon' : 'job.empty')}</p></Card>
+      ) : (
+        <div className="space-y-7">
+          {groups.map(group => (
+            <section key={group.key} className="space-y-3">
+              <h2 className="text-lg font-bold text-ink">{group.title}</h2>
+              {group.jobs.map(job => {
+                const state: State = isJobDone(job) ? 'done' : job.scheduled_date < today ? 'late' : 'planned'
+                const customer = job.clients?.name ?? job.client_name ?? t('stop.customer')
+                const when = [state === 'late' ? formatDate(job.scheduled_date) : '', formatTime(job.scheduled_time)]
+                // "Sam · Truck 2" once it is done, just the name before that. Someone alone only needs the truck.
+                const who = job.dispatch_assignments
+                  .map(a => [isSolo ? '' : a.users?.full_name, a.truck_id && truckNames.get(a.truck_id)].filter(Boolean).join(' · '))
+                  .filter(Boolean).join(', ')
+                return (
+                  <article key={job.id} className="rounded-card border border-line bg-white p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-base font-semibold leading-snug text-ink">{customer}</h3>
+                        <p className="text-[15px] text-muted">{[jobSummary(job, t), job.repeat_id ? t('repeat.tag') : '', ...when].filter(Boolean).join(' · ')}</p>
+                        {who && <p className="text-[15px] text-muted">{who}</p>}
+                        {job.job_site_address && (
+                          <a href={mapsUrl(job.job_site_address)} target="_blank" rel="noopener noreferrer" className="inline-block break-words py-1 text-[15px] text-ink underline underline-offset-2">{job.job_site_address}</a>
+                        )}
+                      </div>
+                      <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${chips[state]}`}>{t(state === 'done' ? 'stop.done' : `job.${state}`)}</span>
+                    </div>
+                    {(isSolo || state !== 'done') && (
+                      <div className="mt-3 flex flex-wrap gap-2.5">
+                        {isSolo && <Link href={`/driver/stop/${job.id}`} className={smallButton}>{t('job.open')}</Link>}
+                        {state !== 'done' && <button onClick={() => setCancelled(job.id, true, !!job.repeat_id)} className={smallButton}>{t(job.repeat_id ? 'repeat.skip' : 'job.cancel')}</button>}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </section>
+          ))}
+        </div>
+      )}
+
+      {shown.length < coming.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} mt-5 w-full`}>{t('job.seeAll').replace('{count}', String(coming.length))}</button>}
+
+      {showForm && (
+        <JobForm customers={customers} drivers={isSolo ? null : drivers} onClose={() => setShowForm(false)} onSave={saveJob} />
       )}
     </div>
   )

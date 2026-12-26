@@ -20,7 +20,7 @@ export function BottomNav() {
   ]
 
   return (
-    <nav className={`fixed bottom-0 right-0 bg-white border-t border-gray-200 z-[1500] ${isSolo ? 'left-0 md:left-60' : 'left-0'}`}>
+    <nav className={`fixed bottom-0 right-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)] z-[1500] ${isSolo ? 'left-0 md:left-(--sidebar)' : 'left-0'}`}>
       <div className="flex">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = href === '/driver' ? pathname === href : pathname.startsWith(href)
@@ -28,12 +28,15 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
-              className={`flex-1 flex flex-col items-center py-2 min-h-[56px] justify-center text-xs font-medium ${
-                active ? 'text-[#0bb89a]' : 'text-gray-400'
+              className={`flex-1 flex flex-col items-center py-2 min-h-16 justify-center text-sm font-semibold ${
+                active ? 'text-ink' : 'text-muted'
               }`}
             >
-              <Icon size={20} strokeWidth={active ? 2.5 : 1.5} />
-              <span className="mt-0.5">{label}</span>
+              <Icon size={24} strokeWidth={active ? 2.5 : 1.75} />
+              <span className="mt-0.5 flex items-center gap-1.5">
+                {active && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-accent" />}
+                {label}
+              </span>
             </Link>
           )
         })}

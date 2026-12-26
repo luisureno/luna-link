@@ -16,7 +16,7 @@ export function ScannedArtifacts({ photos, extracted }: ScannedArtifactsProps) {
   if (validPhotos.length === 0 && !hasExtracted) return null
 
   return (
-    <div className="bg-white rounded-lg p-3 border border-gray-200 space-y-3">
+    <div className="bg-white rounded-control p-3 border border-gray-200 space-y-3">
       <p className="text-xs font-semibold text-gray-700">Scanned Documents</p>
 
       {validPhotos.length > 0 && (
@@ -27,7 +27,7 @@ export function ScannedArtifacts({ photos, extracted }: ScannedArtifactsProps) {
               <button
                 type="button"
                 onClick={() => setLightbox(p.url)}
-                className="block w-full h-24 rounded border border-gray-200 overflow-hidden bg-gray-50 hover:border-gray-400 transition-colors"
+                className="block w-full h-24 rounded-control border border-gray-200 overflow-hidden bg-gray-50 hover:border-gray-400 transition-colors"
               >
                 <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
               </button>
@@ -39,7 +39,7 @@ export function ScannedArtifacts({ photos, extracted }: ScannedArtifactsProps) {
       {hasExtracted && (
         <div>
           <p className="text-xs text-gray-500 mb-1">AI-extracted text</p>
-          <div className="bg-gray-50 border border-gray-200 rounded p-2 text-xs text-gray-700 space-y-0.5 max-h-48 overflow-auto">
+          <div className="bg-gray-50 border border-gray-200 rounded-control p-2 text-xs text-gray-700 space-y-0.5 max-h-48 overflow-auto">
             {Object.entries(extracted!).map(([k, v]) => (
               <div key={k} className="flex gap-2">
                 <span className="text-gray-400 font-medium min-w-[100px]">{k.replace(/_/g, ' ')}:</span>

@@ -1,15 +1,10 @@
 export const dynamic = 'force-dynamic'
 
+import { accountTypeForPlan } from '@/lib/plan-limits'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
 import { OPEN_TO_PUBLIC } from '@/lib/brand'
-import type { PlanId, BillingCycle, AccountType } from '@/types'
-
-function accountTypeForPlan(plan: PlanId): AccountType {
-  if (plan === 'solo') return 'solo'
-  if (plan === 'enterprise') return 'enterprise'
-  return 'fleet'
-}
+import type { PlanId, BillingCycle } from '@/types'
 
 export async function POST(request: NextRequest) {
   if (!OPEN_TO_PUBLIC) return Response.json({ error: 'New signups are closed' }, { status: 403 })

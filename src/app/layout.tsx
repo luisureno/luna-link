@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic'
 
 import type { Metadata, Viewport } from 'next'
+import { Inter } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/context/AuthContext'
 import { BRAND } from '@/lib/brand'
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
   title: BRAND.name,
@@ -20,15 +23,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full">
-      <body className="h-full bg-[#F8F7F5] text-gray-900 antialiased">
+    <html lang="en" className={`${inter.variable} h-full`}>
+      <body className="h-full bg-page text-gray-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

@@ -11,7 +11,7 @@ interface DayStartModalProps {
   inspectionPath?: string
 }
 
-export function DayStartModal({ name, userId, inspectionDone, inspectionPath = '/driver/inspection' }: DayStartModalProps) {
+export function DayStartModal({ name, userId, inspectionDone, inspectionPath = '/driver/truck-check' }: DayStartModalProps) {
   const router = useRouter()
   const { t } = useLanguage()
   const [visible, setVisible] = useState(false)
@@ -45,7 +45,7 @@ export function DayStartModal({ name, userId, inspectionDone, inspectionPath = '
 
   return (
     <div className="fixed inset-0 z-[3000] flex items-end sm:items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-5">
+      <div className="bg-white rounded-sheet shadow-xl w-full max-w-sm p-6 space-y-5">
         <div className="text-center space-y-1">
           <p className="text-3xl">🚛</p>
           <h2 className="text-xl font-semibold text-gray-900">{greeting}, {firstName}!</h2>
@@ -54,7 +54,7 @@ export function DayStartModal({ name, userId, inspectionDone, inspectionPath = '
           </p>
         </div>
 
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+        <div className="bg-amber-50 border border-amber-200 rounded-card p-4">
           <p className="text-sm font-semibold text-amber-800">{t('dayStart.preTrip')}</p>
           <p className="text-xs text-amber-600 mt-1">{t('dayStart.startDay')}</p>
         </div>
@@ -62,7 +62,7 @@ export function DayStartModal({ name, userId, inspectionDone, inspectionPath = '
         <div className="space-y-2">
           <button
             onClick={startInspection}
-            className="w-full py-3 bg-[#1a1a1a] text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors"
+            className="w-full min-h-11 py-2 bg-ink text-white text-sm font-medium rounded-control hover:bg-gray-800 transition-colors"
           >
             {t('dayStart.startButton')}
           </button>

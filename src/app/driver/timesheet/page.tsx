@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionBar } from '@/components/driver/ActionBar'
 import { useEffect, useMemo , useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Camera, FileText, CheckCircle, AlertTriangle, X } from 'lucide-react'
@@ -324,13 +325,13 @@ export default function TimesheetPage() {
           </p>
         )}
         {pendingCount > 0 && (
-          <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+          <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
             {pendingCount} record(s) pending sync — will upload when online
           </div>
         )}
         <button
           onClick={() => router.push(homePath)}
-          className="px-6 py-3 bg-[#1a1a1a] text-white rounded-xl font-medium"
+          className="px-6 min-h-12 py-2 bg-ink text-white rounded-control font-medium"
         >
           Back to Home
         </button>
@@ -350,7 +351,7 @@ export default function TimesheetPage() {
         </div>
 
         {!isOnline && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+          <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             Offline — timesheet will sync when reconnected
           </div>
@@ -367,7 +368,7 @@ export default function TimesheetPage() {
               <button
                 key={d.id}
                 onClick={() => setSelectedDispatch(d)}
-                className="w-full text-left bg-white border border-gray-200 rounded-xl p-4 hover:border-gray-400 transition-colors"
+                className="w-full text-left bg-white border border-gray-200 rounded-card p-4 hover:border-gray-400 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -411,9 +412,9 @@ export default function TimesheetPage() {
 
         <button
           onClick={() => { setSubmitPath('scan_invoice'); fileInputRef.current?.click() }}
-          className="w-full flex items-center gap-4 bg-white border-2 border-gray-200 rounded-2xl p-5 hover:border-gray-400 transition-colors text-left"
+          className="w-full flex items-center gap-4 bg-white border-2 border-gray-200 rounded-card p-5 hover:border-gray-400 transition-colors text-left"
         >
-          <div className="w-12 h-12 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-card bg-violet-50 flex items-center justify-center shrink-0">
             <Camera className="w-6 h-6 text-violet-600" />
           </div>
           <div>
@@ -431,9 +432,9 @@ export default function TimesheetPage() {
               arrived_at: toLocalDatetimeValue(now),
             }))
           }}
-          className="w-full flex items-center gap-4 bg-white border-2 border-gray-200 rounded-2xl p-5 hover:border-gray-400 transition-colors text-left"
+          className="w-full flex items-center gap-4 bg-white border-2 border-gray-200 rounded-card p-5 hover:border-gray-400 transition-colors text-left"
         >
-          <div className="w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-card bg-sky-50 flex items-center justify-center shrink-0">
             <FileText className="w-6 h-6 text-sky-600" />
           </div>
           <div>
@@ -456,7 +457,7 @@ export default function TimesheetPage() {
 
   // ── STEP 3: TIMESHEET FORM ───────────────────────────────────────────────────
   return (
-    <div className="p-4 pb-32 space-y-4">
+    <div className="p-4 space-y-4">
       <div className="flex items-center gap-3">
         <button onClick={() => setSubmitPath(null)} className="text-gray-500 hover:text-gray-900">
           <X className="w-5 h-5" />
@@ -468,28 +469,28 @@ export default function TimesheetPage() {
       </div>
 
       {scanning && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-700">
+        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-control text-xs text-blue-700">
           <span className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
           Reading invoice with AI...
         </div>
       )}
 
       {aiWarning && (
-        <div className="flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+        <div className="flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>AI extracted times — review carefully before submitting.</span>
         </div>
       )}
 
       {!isOnline && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           Offline — will sync when reconnected
         </div>
       )}
 
       {/* Times */}
-      <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-4">
+      <div className="bg-white border border-gray-200 rounded-card p-4 space-y-4">
         <h3 className="text-sm font-semibold text-gray-700">Work Hours</h3>
 
         <div className="space-y-1">
@@ -498,7 +499,7 @@ export default function TimesheetPage() {
             type="datetime-local"
             value={form.arrived_at}
             onChange={e => setForm(prev => ({ ...prev, arrived_at: e.target.value }))}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
 
@@ -508,7 +509,7 @@ export default function TimesheetPage() {
             type="datetime-local"
             value={form.departed_at}
             onChange={e => setForm(prev => ({ ...prev, departed_at: e.target.value }))}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
 
@@ -522,7 +523,7 @@ export default function TimesheetPage() {
 
       {/* Billing preview */}
       {hours !== null && config && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2">
+        <div className="bg-gray-50 border border-gray-200 rounded-card p-4 space-y-2">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Billing Preview</h3>
           <div className="flex justify-between text-sm">
             <span className="text-gray-600">Client rate</span>
@@ -542,20 +543,20 @@ export default function TimesheetPage() {
       )}
 
       {/* Notes */}
-      <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-1">
+      <div className="bg-white border border-gray-200 rounded-card p-4 space-y-1">
         <label className="text-xs font-medium text-gray-600">Notes</label>
         <textarea
           value={form.notes}
           onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
           rows={3}
           placeholder="Any notes about the job..."
-          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 resize-none"
+          className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 resize-none"
         />
       </div>
 
       {/* Signature (digital path only) */}
       {submitPath === 'digital' && (
-        <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+        <div className="bg-white border border-gray-200 rounded-card p-4 space-y-3">
           <h3 className="text-sm font-semibold text-gray-700">Client Signature</h3>
 
           <div className="space-y-1">
@@ -565,7 +566,7 @@ export default function TimesheetPage() {
               value={form.client_signer_name}
               onChange={e => setForm(prev => ({ ...prev, client_signer_name: e.target.value }))}
               placeholder="Client representative name"
-              className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full border border-gray-200 rounded-control px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
 
@@ -576,7 +577,7 @@ export default function TimesheetPage() {
                 <button onClick={clearSignature} className="text-xs text-red-500 hover:text-red-700">Clear</button>
               )}
             </div>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg overflow-hidden bg-gray-50">
+            <div className="border-2 border-dashed border-gray-300 rounded-card overflow-hidden bg-gray-50">
               <canvas
                 ref={canvasRef}
                 width={600}
@@ -593,21 +594,21 @@ export default function TimesheetPage() {
       )}
 
       {/* Fixed bottom bar */}
-      <div className="fixed bottom-20 left-0 right-0 p-4 bg-white border-t border-gray-200 flex gap-3">
+      <ActionBar>
         <button
           onClick={() => {
             setForm(emptyForm)
             clearSignature()
             setAiWarning(false)
           }}
-          className="flex-1 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50"
+          className="flex-1 min-h-12 py-2 border border-gray-200 rounded-control text-sm font-medium text-gray-600 hover:bg-gray-50"
         >
           Clear
         </button>
         <button
           onClick={handleSubmit}
           disabled={submitting || !form.arrived_at || !form.departed_at || hours === null || hours <= 0}
-          className="flex-[2] py-3 bg-[#1a1a1a] text-white rounded-xl text-sm font-medium disabled:opacity-40 flex items-center justify-center gap-2"
+          className="flex-[2] min-h-12 py-2 bg-ink text-white rounded-control text-sm font-medium disabled:opacity-40 flex items-center justify-center gap-2"
         >
           {submitting ? (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -615,7 +616,7 @@ export default function TimesheetPage() {
             'Submit Timesheet ✓'
           )}
         </button>
-      </div>
+      </ActionBar>
     </div>
   )
 }

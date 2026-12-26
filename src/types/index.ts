@@ -125,6 +125,9 @@ export interface TicketTemplate {
   created_at: string
 }
 
+/** What to do at a stop. The New job form does not offer swap and repair yet. */
+export type JobType = 'delivery' | 'service' | 'pickup' | 'swap' | 'repair' | 'special'
+
 export interface Dispatch {
   id: string
   company_id: string
@@ -144,6 +147,9 @@ export interface Dispatch {
   hours_per_load: number | null
   po_number: string | null
   client_name: string | null
+  /** What to do. Empty on trucking jobs. */
+  job_type: JobType | null
+  unit_count: number | null
 }
 
 export interface DispatchAssignment {

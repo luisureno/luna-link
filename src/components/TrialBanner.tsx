@@ -21,7 +21,7 @@ export function TrialBanner({ billingHref }: { billingHref: string }) {
           </div>
           <Link
             href={billingHref}
-            className="flex-shrink-0 px-3 py-1 bg-white text-red-700 rounded text-xs font-semibold hover:bg-red-50"
+            className="flex-shrink-0 px-3 py-1 bg-white text-red-700 rounded-control text-xs font-semibold hover:bg-red-50"
           >
             Add billing
           </Link>
@@ -43,7 +43,7 @@ export function TrialBanner({ billingHref }: { billingHref: string }) {
         </div>
         <Link
           href={billingHref}
-          className="flex-shrink-0 px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded text-xs font-semibold"
+          className="flex-shrink-0 px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-control text-xs font-semibold"
         >
           Add billing
         </Link>

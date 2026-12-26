@@ -179,19 +179,19 @@ export default function PayrollPage() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
         <div className="flex items-center gap-2 flex-wrap flex-1">
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
           <span className="text-sm text-gray-500">to</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-          <button onClick={load} disabled={loading} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-40 flex items-center gap-2">
+          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+          <button onClick={load} disabled={loading} className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-40 flex items-center gap-2">
             {loading ? <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Load'}
           </button>
         </div>
         <div className="flex gap-2">
-          <button onClick={exportPayrollPdf} disabled={exportingPdf || drivers.length === 0} className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+          <button onClick={exportPayrollPdf} disabled={exportingPdf || drivers.length === 0} className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40">
             <FileText className="w-4 h-4" />
             {exportingPdf ? '...' : 'PDF'}
           </button>
-          <button onClick={exportPayrollExcel} disabled={exportingXls || drivers.length === 0} className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+          <button onClick={exportPayrollExcel} disabled={exportingXls || drivers.length === 0} className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40">
             <Download className="w-4 h-4" />
             {exportingXls ? '...' : 'Excel'}
           </button>
@@ -201,15 +201,15 @@ export default function PayrollPage() {
       {/* Summary totals */}
       {drivers.length > 0 && (
         <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="bg-white border border-gray-200 rounded-xl p-4">
+          <div className="bg-white border border-gray-200 rounded-card p-4">
             <p className="text-xs text-gray-500 mb-1">Total Payroll</p>
             <p className="text-xl font-bold text-gray-900">${grandTotal.toFixed(2)}</p>
           </div>
-          <div className="bg-green-50 border border-green-100 rounded-xl p-4">
+          <div className="bg-green-50 border border-green-100 rounded-card p-4">
             <p className="text-xs text-green-600 mb-1">Marked Paid</p>
             <p className="text-xl font-bold text-green-700">${paidTotal.toFixed(2)}</p>
           </div>
-          <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
+          <div className="bg-amber-50 border border-amber-100 rounded-card p-4">
             <p className="text-xs text-amber-600 mb-1">Outstanding</p>
             <p className="text-xl font-bold text-amber-700">${new Decimal(grandTotal).minus(paidTotal).toFixed(2)}</p>
           </div>
@@ -218,15 +218,15 @@ export default function PayrollPage() {
 
       {/* Driver cards */}
       {loading ? (
-        <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-20 bg-gray-200 rounded-xl animate-pulse" />)}</div>
+        <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-20 bg-gray-200 rounded-card animate-pulse" />)}</div>
       ) : drivers.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-xl p-12 text-center">
+        <div className="bg-white border border-gray-200 rounded-card p-12 text-center">
           <p className="text-gray-500 text-sm">No driver pay records found for the selected period.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {drivers.map(driver => (
-            <div key={driver.driver_id} className={`bg-white border rounded-xl overflow-hidden transition-all ${driver.paid ? 'border-green-200' : 'border-gray-200'}`}>
+            <div key={driver.driver_id} className={`bg-white border rounded-card overflow-hidden transition-all ${driver.paid ? 'border-green-200' : 'border-gray-200'}`}>
               <div className="p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -248,11 +248,11 @@ export default function PayrollPage() {
                     <p className="text-lg font-bold text-gray-900">${driver.total_pay.toFixed(2)}</p>
                     <button
                       onClick={() => togglePaid(driver.driver_id)}
-                      className={`text-xs px-2.5 py-1.5 rounded font-medium ${driver.paid ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-[#1a1a1a] text-white hover:bg-gray-800'}`}
+                      className={`text-xs px-2.5 py-1.5 rounded-control font-medium ${driver.paid ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-ink text-white hover:bg-gray-800'}`}
                     >
                       {driver.paid ? 'Undo' : 'Mark Paid'}
                     </button>
-                    <button onClick={() => toggleExpand(driver.driver_id)} className="p-1.5 border border-gray-200 rounded text-gray-500 hover:bg-gray-50">
+                    <button onClick={() => toggleExpand(driver.driver_id)} className="p-1.5 border border-gray-200 rounded-control text-gray-500 hover:bg-gray-50">
                       {driver.expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
                   </div>

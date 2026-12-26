@@ -18,7 +18,7 @@ const statusStyles: Record<string, string> = {
 export function StatusBadge({ status }: { status: string }) {
   const style = statusStyles[status] ?? 'bg-gray-100 text-gray-600'
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium capitalize ${style}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize ${style}`}>
       {status.replace('_', ' ')}
     </span>
   )

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { BottomNav } from '@/components/driver/BottomNav'
 import { useAuth } from '@/context/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -10,6 +10,7 @@ import { Sidebar } from '@/components/dispatcher/Sidebar'
 import { DemoBanner } from '@/components/DemoBanner'
 import { AppLoader } from '@/components/AppLoader'
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext'
+import { formatDate } from '@/lib/format'
 import { Logo } from '@/components/ui/Logo'
 
 function DriverLayoutInner({ children }: { children: React.ReactNode }) {
@@ -17,13 +18,14 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
+  const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   if (loading || !profile) {
     return (
-      <div className="min-h-screen bg-[#F8F7F5]">
+      <div className="min-h-screen bg-page">
         <AppLoader />
       </div>
     )
@@ -52,13 +54,18 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
     setUploading(false)
   }
 
+  // One stop fills the whole screen: nothing to tap except what the stop needs
+  if (pathname.startsWith('/driver/stop/')) {
+    return <div className="min-h-dvh bg-page">{children}</div>
+  }
+
   if (accountType === 'solo') {
     return (
       <div className="flex h-full min-h-screen">
         <Sidebar />
-        <main className="flex-1 md:ml-60 min-h-screen bg-[#F8F7F5] pt-[72px] md:pt-0 pb-28 md:pb-6">
+        <main className="flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 pb-28 md:pb-6">
           <DemoBanner />
-          {children}
+          <div className="mx-auto w-full max-w-2xl">{children}</div>
         </main>
         <BottomNav />
       </div>
@@ -66,15 +73,15 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8F7F5]">
+    <div className="flex flex-col min-h-screen bg-page">
       <DemoBanner />
-      <header className="bg-[#1a1a1a] text-white px-4 py-3 flex items-center justify-between">
+      <header className="bg-white border-b border-line text-ink px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/driver" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <Logo className="text-xl text-white" />
+              <Logo className="text-[28px] text-ink" />
             </Link>
           {profile?.role !== 'driver' && (
-            <Link href="/dashboard" className="text-xs text-white/50 hover:text-white transition-colors border border-white/20 rounded px-2 py-1">
+            <Link href="/dashboard" className="text-xs text-muted border border-line rounded-control px-2 py-1">
               {t('layout.dashboard')}
             </Link>
           )}
@@ -83,15 +90,15 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3">
           <div className="text-right max-w-[140px] min-w-0">
             <p className="text-sm font-medium truncate">{profile?.full_name}</p>
-            <p className="text-xs text-white/50 truncate">
-              {profile?.truck_number ?? ''} &middot; {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+            <p className="text-sm text-muted truncate">
+              {profile?.truck_number ?? ''} &middot; {formatDate(new Date())}
             </p>
           </div>
 
           <div className="relative">
             <button
               onClick={() => setMenuOpen(o => !o)}
-              className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-semibold overflow-hidden hover:bg-white/30 transition-colors"
+              className="w-11 h-11 rounded-full bg-ink text-white flex items-center justify-center text-sm font-semibold overflow-hidden"
             >
               {avatarUrl ? (
                 <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
@@ -105,7 +112,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-11 z-20 bg-white rounded-lg shadow-lg border border-gray-200 w-44 overflow-hidden">
+                <div className="absolute right-0 top-11 z-20 bg-white rounded-control shadow-lg border border-gray-200 w-44 overflow-hidden">
                   <button
                     onClick={() => { setMenuOpen(false); fileRef.current?.click() }}
                     className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -128,7 +135,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
-      <main className="flex-1 pb-28">
+      <main className="mx-auto w-full max-w-2xl flex-1 pb-28">
         {children}
       </main>
 

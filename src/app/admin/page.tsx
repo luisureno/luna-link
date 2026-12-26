@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Copy, Check, ExternalLink, X } from 'lucide-react'
+import { PUBLIC_PLANS, type PublicPlanId } from '@/lib/plans-public'
 
 interface CompanyRequest {
   id: string
@@ -208,6 +209,7 @@ function OnboardForm({
   onClearPrefill: () => void
   onSuccess: (r: OnboardResult) => void
 }) {
+  const [plan, setPlan] = useState<PublicPlanId>('solo')
   const [companyName, setCompanyName] = useState('')
   const [companyAddress, setCompanyAddress] = useState('')
   const [companyPhone, setCompanyPhone] = useState('')
@@ -219,6 +221,7 @@ function OnboardForm({
 
   useEffect(() => {
     if (prefill) {
+      setPlan(PUBLIC_PLANS.find(p => p.name === prefill.fleet_size)?.id ?? 'solo')
       setCompanyName(prefill.company_name)
       setCompanyPhone(prefill.phone ?? '')
       setOwnerFullName(prefill.contact_name)
@@ -236,6 +239,7 @@ function OnboardForm({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        plan,
         company_name: companyName,
         company_address: companyAddress,
         company_phone: companyPhone,
@@ -279,6 +283,9 @@ function OnboardForm({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Company</p>
+          <select aria-label="Plan" value={plan} onChange={e => setPlan(e.target.value as PublicPlanId)} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900">
+            {PUBLIC_PLANS.map(p => <option key={p.id} value={p.id}>{p.name}: {p.includes[0]}</option>)}
+          </select>
           <input required placeholder="Company name" value={companyName} onChange={e => setCompanyName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
           <input placeholder="Address" value={companyAddress} onChange={e => setCompanyAddress(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
           <input placeholder="Phone" value={companyPhone} onChange={e => setCompanyPhone(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />

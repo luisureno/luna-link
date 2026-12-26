@@ -166,7 +166,7 @@ export function BillingSetupTab() {
           <button
             key={t}
             onClick={() => setSubTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${subTab === t ? 'border-[#1a1a1a] text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${subTab === t ? 'border-ink text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
           >
             {t === 'client' ? 'Client Billing Rates' : 'Driver Pay Rates'}
           </button>
@@ -185,7 +185,7 @@ export function BillingSetupTab() {
             const isAdding = addingForClient === client.id
 
             return (
-              <div key={client.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+              <div key={client.id} className="bg-white border border-gray-200 rounded-card overflow-hidden">
                 {/* Client header row */}
                 <button
                   onClick={() => setExpandedClient(isExpanded ? null : client.id)}
@@ -198,7 +198,7 @@ export function BillingSetupTab() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={e => { e.stopPropagation(); setAddingForClient(isAdding ? null : client.id); setExpandedClient(client.id); resetForm() }}
-                      className="flex items-center gap-1 px-2.5 py-1.5 bg-[#1a1a1a] text-white text-xs rounded hover:bg-gray-800"
+                      className="flex items-center gap-1 px-2.5 py-1.5 bg-ink text-white text-xs rounded-control hover:bg-gray-800"
                     >
                       <Plus size={12} /> Add Config
                     </button>
@@ -252,7 +252,7 @@ export function BillingSetupTab() {
                           value={form.job_type_name}
                           onChange={e => setForm(f => ({ ...f, job_type_name: e.target.value }))}
                           placeholder="e.g. Concrete Sand Quarry Runs"
-                          className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                         />
                       </div>
 
@@ -281,7 +281,7 @@ export function BillingSetupTab() {
                             value={form.client_rate_amount}
                             onChange={e => setForm(f => ({ ...f, client_rate_amount: e.target.value }))}
                             placeholder="0.00"
-                            className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                            className="flex-1 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                           />
                           <span className="text-sm text-gray-500 whitespace-nowrap">{rateUnitForBillingType(form.billing_type).replace('_', ' ')}</span>
                         </div>
@@ -298,7 +298,7 @@ export function BillingSetupTab() {
                               value={form.driver_hours_per_load}
                               onChange={e => setForm(f => ({ ...f, driver_hours_per_load: e.target.value }))}
                               placeholder="e.g. 3"
-                              className="w-32 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                              className="w-32 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                             />
                             <span className="text-sm text-gray-500">hours × driver hourly rate = driver pay per load</span>
                           </div>
@@ -312,16 +312,16 @@ export function BillingSetupTab() {
                           value={form.notes}
                           onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                           placeholder="Any notes about this billing config"
-                          className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                         />
                       </div>
 
                       <div className="flex gap-2 pt-1">
-                        <button type="button" onClick={() => setAddingForClient(null)} className="px-3 py-2 border border-gray-300 rounded text-sm">Cancel</button>
+                        <button type="button" onClick={() => setAddingForClient(null)} className="px-3 py-2 border border-gray-300 rounded-control text-sm">Cancel</button>
                         <button
                           onClick={() => saveBillingConfig(client.id)}
                           disabled={saving || !form.job_type_name.trim() || !form.client_rate_amount}
-                          className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50"
+                          className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50"
                         >
                           {saving ? 'Saving…' : 'Save Billing Config'}
                         </button>
@@ -346,7 +346,7 @@ export function BillingSetupTab() {
             const isEditing = editingDriver === driver.id
 
             return (
-              <div key={driver.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+              <div key={driver.id} className="bg-white border border-gray-200 rounded-card overflow-hidden">
                 <div className="flex items-start justify-between gap-2 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900">{driver.full_name}</p>
@@ -377,7 +377,7 @@ export function BillingSetupTab() {
                         <label className="block text-xs text-gray-600 mb-1">Hourly rate</label>
                         <div className="flex items-center gap-1">
                           <span className="text-sm text-gray-500">$</span>
-                          <input type="number" step="0.01" min="0" value={payForm.hourly_rate} onChange={e => setPayForm(f => ({ ...f, hourly_rate: e.target.value }))} placeholder="0.00" className="flex-1 px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                          <input type="number" step="0.01" min="0" value={payForm.hourly_rate} onChange={e => setPayForm(f => ({ ...f, hourly_rate: e.target.value }))} placeholder="0.00" className="flex-1 px-2 py-1.5 border border-gray-300 rounded-control text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
                           <span className="text-xs text-gray-400">/hr</span>
                         </div>
                       </div>
@@ -385,7 +385,7 @@ export function BillingSetupTab() {
                         <label className="block text-xs text-gray-600 mb-1">Per load rate</label>
                         <div className="flex items-center gap-1">
                           <span className="text-sm text-gray-500">$</span>
-                          <input type="number" step="0.01" min="0" value={payForm.per_load_rate} onChange={e => setPayForm(f => ({ ...f, per_load_rate: e.target.value }))} placeholder="0.00" className="flex-1 px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                          <input type="number" step="0.01" min="0" value={payForm.per_load_rate} onChange={e => setPayForm(f => ({ ...f, per_load_rate: e.target.value }))} placeholder="0.00" className="flex-1 px-2 py-1.5 border border-gray-300 rounded-control text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
                           <span className="text-xs text-gray-400">/load</span>
                         </div>
                       </div>
@@ -393,17 +393,17 @@ export function BillingSetupTab() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs text-gray-600 mb-1">Effective date</label>
-                        <input type="date" value={payForm.effective_date} onChange={e => setPayForm(f => ({ ...f, effective_date: e.target.value }))} className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                        <input type="date" value={payForm.effective_date} onChange={e => setPayForm(f => ({ ...f, effective_date: e.target.value }))} className="w-full px-3 py-1.5 border border-gray-300 rounded-control text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
                       </div>
                       <div>
                         <label className="block text-xs text-gray-600 mb-1">Notes</label>
-                        <input value={payForm.notes} onChange={e => setPayForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional" className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                        <input value={payForm.notes} onChange={e => setPayForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional" className="w-full px-3 py-1.5 border border-gray-300 rounded-control text-sm focus:outline-none focus:ring-2 focus:ring-gray-900" />
                       </div>
                     </div>
                     <button
                       onClick={() => saveDriverPay(driver.id)}
                       disabled={savingPay}
-                      className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50"
+                      className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50"
                     >
                       {savingPay ? 'Saving…' : 'Save Pay Rate'}
                     </button>

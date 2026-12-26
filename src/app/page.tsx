@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Inter } from 'next/font/google'
-import { BRAND } from '@/lib/brand'
+import { ACCEPTS_REQUESTS, BRAND } from '@/lib/brand'
+import { Plans } from '@/components/home/Plans'
 import { Logo } from '@/components/ui/Logo'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -29,9 +30,12 @@ export default function HomePage() {
           <Logo className="text-[34px]" />
           <p className="mt-1 text-sm text-[#555555]">{BRAND.tagline}</p>
         </div>
-        <Link href={APP_HREF} className="inline-flex min-h-14 items-center rounded-[18px] border-2 border-[#111111] bg-white px-6 text-lg font-bold">
-          Log in
-        </Link>
+        <div className="flex items-center gap-1">
+          {ACCEPTS_REQUESTS && <a href="#plans" className="inline-flex min-h-11 items-center px-3 text-base font-semibold sm:px-4">Plans</a>}
+          <Link href={APP_HREF} className="inline-flex min-h-11 items-center rounded-control border border-[#D0D0CB] bg-white px-5 text-base font-semibold">
+            Log in
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 pb-20 md:px-8">
@@ -44,17 +48,17 @@ export default function HomePage() {
             <p className="mt-5 max-w-md text-xl text-[#555555]">
               One place for your units, your stops and your invoices. Big buttons, plain words, nothing extra.
             </p>
-            <Link href={APP_HREF} className="mt-8 flex min-h-16 w-full items-center justify-center rounded-[20px] bg-[#111111] px-10 text-xl font-bold text-white sm:inline-flex sm:w-auto">
+            <Link href={APP_HREF} className="mt-8 flex min-h-12 w-full items-center justify-center rounded-control bg-[#111111] px-8 text-lg font-semibold text-white sm:inline-flex sm:w-auto">
               Open the app
             </Link>
           </div>
 
-          <div className="rounded-[24px] border border-[#E4E4E0] bg-white p-5 md:p-7">
+          <div className="rounded-card border border-[#E4E4E0] bg-white p-5 md:p-7">
             <h2 className="text-2xl font-bold tracking-tight">Next stops</h2>
             <p className="text-base text-[#555555]">Example</p>
             <ul className="mt-4 space-y-3">
               {STOPS.map(stop => (
-                <li key={stop.name} className="flex items-center justify-between gap-3 rounded-[18px] border border-[#E4E4E0] px-4 py-3.5">
+                <li key={stop.name} className="flex items-center justify-between gap-3 rounded-control border border-[#E4E4E0] px-4 py-3.5">
                   <div>
                     <p className="text-lg font-bold leading-snug">{stop.name}</p>
                     <p className="text-base text-[#555555]">{stop.job}</p>
@@ -68,7 +72,7 @@ export default function HomePage() {
 
         <section>
           <h2 className="text-[32px] font-extrabold tracking-[-0.02em]">What we’re building</h2>
-          <dl className="mt-6 divide-y divide-[#E4E4E0] rounded-[24px] border border-[#E4E4E0] bg-white px-5 md:px-8">
+          <dl className="mt-6 divide-y divide-[#E4E4E0] rounded-card border border-[#E4E4E0] bg-white px-5 md:px-8">
             {FEATURES.map(feature => (
               <div key={feature.title} className="grid gap-1 py-6 md:grid-cols-2 md:gap-8">
                 <dt className="text-xl font-bold">{feature.title}</dt>
@@ -77,6 +81,8 @@ export default function HomePage() {
             ))}
           </dl>
         </section>
+
+        {ACCEPTS_REQUESTS && <div className="mt-16"><Plans /></div>}
       </main>
 
       <footer className="border-t border-[#E4E4E0] px-5 py-8 text-center text-base text-[#555555]">
