@@ -62,11 +62,11 @@ export async function GET(request: NextRequest) {
 
   const { data: company } = await adminClient
     .from('companies')
-    .select('name')
+    .select('name, industry')
     .eq('invite_token', token)
     .single()
 
   if (!company) return Response.json({ error: 'Invalid invite link' }, { status: 404 })
 
-  return Response.json({ company_name: company.name })
+  return Response.json({ company_name: company.name, industry: company.industry })
 }

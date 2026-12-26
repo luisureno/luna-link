@@ -11,6 +11,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { daysLeftInTrial } from '@/lib/plan-limits'
 import type { Company, Plan } from '@/types'
 import { AppLoader } from '@/components/AppLoader'
+import { ChangePassword } from '@/components/settings/ChangePassword'
 import { CheckListCard } from '@/components/trucks/CheckListCard'
 
 export default function SoloSettingsPage() {
@@ -220,7 +221,7 @@ export default function SoloSettingsPage() {
           </Link>
         </div>
         <p className="text-[11px] text-gray-500 mt-3">
-          Need more trucks or a dispatcher? Upgrade to Starter or Fleet anytime.
+          Adding trucks or people? Upgrade to Starter or Fleet anytime.
         </p>
       </div>
 
@@ -252,7 +253,7 @@ export default function SoloSettingsPage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
-          <div>
+          {trucking && <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Truck number</label>
             <input
               value={truckNumber}
@@ -260,7 +261,7 @@ export default function SoloSettingsPage() {
               placeholder="e.g. T-101"
               className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
-          </div>
+          </div>}
         </div>
 
         <div className="pt-1">
@@ -327,7 +328,7 @@ export default function SoloSettingsPage() {
           <Building2 size={14} className="text-gray-700" />
           <h2 className="text-sm font-semibold text-gray-900">Company info</h2>
         </div>
-        <p className="text-[11px] text-gray-500">Shows up on your client invoices.</p>
+        <p className="text-[11px] text-gray-500">Shows up on your invoices.</p>
 
         {/* Logo */}
         <div>
@@ -445,6 +446,8 @@ export default function SoloSettingsPage() {
           </button>
         </div>
       </div>
+
+      <ChangePassword />
 
       {/* Sign out */}
       <button

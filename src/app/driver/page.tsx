@@ -263,30 +263,30 @@ export default function DriverTodayPage() {
       </div>}
 
       {/* Quick Actions */}
-      <div className="flex flex-col gap-3">
-        {!isSolo && trucking && (
+      {trucking && <div className="flex flex-col gap-3">
+        {!isSolo && (
           <Link href="/driver/checkin" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
             <MapPin size={26} className="text-gray-700" />
             <span className="text-sm font-semibold text-gray-700">{t('action.checkIn')}</span>
           </Link>
         )}
-        {trucking && <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-ink text-white rounded-card py-6 hover:opacity-90">
+        <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-ink text-white rounded-card py-6 hover:opacity-90">
           <PlusCircle size={26} />
           <span className="text-sm font-semibold">{t('action.submitTicket')}</span>
-        </Link>}
+        </Link>
         <Link href="/driver/fuel" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
           <Fuel size={26} className="text-gray-700" />
           <span className="text-sm font-semibold text-gray-700">{t('action.logFuel')}</span>
         </Link>
-      </div>
+      </div>}
 
       {/* Today's Logs */}
-      {(checksTruck || fuelToday.length > 0 || tickets.length > 0) && <div>
+      {trucking && <div>
         <h2 className="text-base font-medium text-gray-900 mb-2">{t('today.logs')}</h2>
         <div className="space-y-2">
 
           {/* Pre-Trip Report */}
-          {checksTruck && <div className="bg-white border border-gray-200 rounded-card p-4">
+          <div className="bg-white border border-gray-200 rounded-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
@@ -328,7 +328,7 @@ export default function DriverTodayPage() {
                 )}
               </div>
             </div>
-          </div>}
+          </div>
 
           {/* Load Tickets */}
           {tickets.length > 0 && (
@@ -408,7 +408,7 @@ export default function DriverTodayPage() {
             </div>
           )}
 
-          {trucking && tickets.length === 0 && (
+          {tickets.length === 0 && (
             <div className="bg-white border border-gray-200 rounded-control px-4 py-3 flex items-center gap-3">
               <PlusCircle size={13} className="text-gray-400 shrink-0" />
               <p className="text-sm text-gray-400">{t('today.noLoads')}</p>

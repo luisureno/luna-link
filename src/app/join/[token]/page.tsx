@@ -4,6 +4,7 @@ import { useEffect, useMemo , useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { hasTrucking } from '@/lib/industry'
 
 export default function JoinPage() {
   const params = useParams<{ token: string }>()
@@ -19,6 +20,7 @@ export default function JoinPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
+  const [trucking, setTrucking] = useState(false)
   const [truckNumber, setTruckNumber] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -31,6 +33,7 @@ export default function JoinPage() {
       } else {
         const data = await res.json()
         setCompanyName(data.company_name)
+        setTrucking(hasTrucking(data.industry))
       }
       setChecking(false)
     }
@@ -85,7 +88,7 @@ export default function JoinPage() {
       <div className="min-h-screen flex items-center justify-center bg-[#F8F7F5] p-4">
         <div className="w-full max-w-sm text-center">
           <h1 className="text-2xl font-semibold text-gray-900 mb-2">Invalid invite link</h1>
-          <p className="text-sm text-gray-500 mb-6">This link is no longer valid. Ask your dispatcher for a new one.</p>
+          <p className="text-sm text-gray-500 mb-6">This link is no longer valid. Ask your office for a new one.</p>
           <Link href="/" className="text-sm text-gray-900 underline">Back to home</Link>
         </div>
       </div>
@@ -146,7 +149,7 @@ export default function JoinPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
               />
             </div>
-            <div>
+            {trucking && <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Truck Number</label>
               <input
                 type="text"
@@ -155,7 +158,7 @@ export default function JoinPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 placeholder="T-104"
               />
-            </div>
+            </div>}
             <button
               type="submit"
               disabled={submitting}

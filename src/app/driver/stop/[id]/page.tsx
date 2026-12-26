@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { ArrowLeft, ScanLine } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
@@ -35,7 +36,8 @@ const UNIT_ACTIONS: Partial<Record<string, UnitAction>> = { delivery: 'delivered
 
 export default function DriverStopPage() {
   const { id } = useParams<{ id: string }>()
-  const { profile } = useAuth()
+  const { profile, industry } = useAuth()
+  const trucking = hasTrucking(industry)
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   /** Every stop on the same day, in order. Null until loaded. */
@@ -206,7 +208,7 @@ export default function DriverStopPage() {
         )}
 
         {/* The load ticket is for trucking jobs */}
-        {!job.job_type && (
+        {trucking && !job.job_type && (
           <Link href={`/driver/ticket?dispatch=${job.id}`} className="flex min-h-14 items-center justify-center gap-2.5 rounded-control bg-ink px-4 text-lg font-bold text-white">
             <ScanLine size={22} aria-hidden />
             {t(hasTicket ? 'stop.anotherTicket' : 'stop.fillTicket')}
@@ -215,7 +217,7 @@ export default function DriverStopPage() {
 
         <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
           <h2 className="text-lg font-bold text-ink">{t('stop.about')}</h2>
-          {!job.job_type && (
+          {trucking && !job.job_type && (
             <div className="flex min-h-8 items-center gap-3 text-base">
               <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${hasTicket ? 'bg-ok text-white' : 'bg-fill'}`}>
                 {hasTicket ? '✓' : ''}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { SetupGuide } from '@/components/setup/SetupGuide'
@@ -60,7 +61,7 @@ function SummaryCard({ label, value, note }: { label: string; value: string; not
 }
 
 export default function TodayPage() {
-  const { profile } = useAuth()
+  const { profile, industry } = useAuth()
   const { t, lang } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [today, setToday] = useState<Today | null>(null)
@@ -161,9 +162,11 @@ export default function TodayPage() {
   const alerts = [
     ...(overdue.size > 0 ? [{ id: 'overdue', text: t(overdue.size === 1 ? 'unit.overdueOne' : 'unit.overdueMany').replace('{count}', String(overdue.size)), action: t('home.open'), href: '/dashboard/units?overdue=1' }] : []),
     ...truckAlerts,
-    ...truckProblems.map(p => ({ id: p.id, text: t('home.alertCheck').replace('{name}', p.name), action: t('home.open'), href: '/dashboard/activity' })),
-    ...(toReview > 0 ? [{ id: 'review', text: t(toReview === 1 ? 'home.alertReviewOne' : 'home.alertReview').replace('{count}', String(toReview)), action: t('home.review'), href: '/dashboard/tickets' }] : []),
-    ...(toBill > 0 ? [{ id: 'bill', text: t(toBill === 1 ? 'home.alertBillOne' : 'home.alertBill').replace('{count}', String(toBill)), action: t('home.bill'), href: '/dashboard/invoices/generate' }] : []),
+    ...(hasTrucking(industry) ? [
+      ...truckProblems.map(p => ({ id: p.id, text: t('home.alertCheck').replace('{name}', p.name), action: t('home.open'), href: '/dashboard/activity' })),
+      ...(toReview > 0 ? [{ id: 'review', text: t(toReview === 1 ? 'home.alertReviewOne' : 'home.alertReview').replace('{count}', String(toReview)), action: t('home.review'), href: '/dashboard/tickets' }] : []),
+      ...(toBill > 0 ? [{ id: 'bill', text: t(toBill === 1 ? 'home.alertBillOne' : 'home.alertBill').replace('{count}', String(toBill)), action: t('home.bill'), href: '/dashboard/invoices/generate' }] : []),
+    ] : []),
   ]
 
   const weekday = new Date().toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long' })

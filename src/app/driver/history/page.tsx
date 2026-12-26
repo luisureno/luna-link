@@ -189,11 +189,11 @@ export default function HistoryPage() {
             <div className="space-y-3">
 
               {/* Stats */}
-              <div className={`grid gap-2 ${trucking ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                {trucking && <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
+              {trucking && <div className="grid grid-cols-3 gap-2">
+                <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayTickets.length}</p>
                   <p className="text-xs text-gray-500">{t('history.loads')}</p>
-                </div>}
+                </div>
                 <div className="bg-white border border-gray-200 rounded-control p-3 text-center">
                   <p className="text-xl font-semibold text-gray-900">{dayFuelLogs.length}</p>
                   <p className="text-xs text-gray-500">{t('history.fuelStops')}</p>
@@ -204,7 +204,7 @@ export default function HistoryPage() {
                   </p>
                   <p className="text-xs text-gray-500">{t('history.inspection')}</p>
                 </div>
-              </div>
+              </div>}
 
               {/* Pre-Trip Inspection */}
               {dayInspection && (
@@ -324,7 +324,7 @@ export default function HistoryPage() {
               )}
 
               {/* Fuel Logs */}
-              {dayFuelLogs.length > 0 && (
+              {trucking && dayFuelLogs.length > 0 && (
                 <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                     <h3 className="text-sm font-medium text-gray-900">{t('history.fuelStopsTitle')} · {dayFuelLogs.length}</h3>
@@ -375,7 +375,7 @@ export default function HistoryPage() {
                 </div>
               )}
 
-              {dayTickets.length === 0 && dayFuelLogs.length === 0 && !dayInspection && (
+              {(!trucking || (dayTickets.length === 0 && dayFuelLogs.length === 0)) && !dayInspection && (
                 <p className="text-sm text-gray-500 text-center py-4">{t('history.noActivity')}</p>
               )}
             </div>

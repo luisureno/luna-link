@@ -4,6 +4,7 @@ import { useEffect, useMemo , useState } from 'react'
 import { Download } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { hasTrucking } from '@/lib/industry'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { User, LoadTicket, FuelLog, PreTripInspection } from '@/types'
@@ -17,7 +18,8 @@ interface DriverDetail {
 }
 
 export default function DriversPage() {
-  const { profile } = useAuth()
+  const { profile, industry } = useAuth()
+  const trucking = hasTrucking(industry)
   const supabase = useMemo(() => createClient(), [])
   const [drivers, setDrivers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
@@ -70,8 +72,8 @@ export default function DriversPage() {
   }
 
   const DetailPanel = ({ d }: { d: DriverDetail }) => (
-    <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
-      <div>
+    <div className={`grid grid-cols-1 gap-4 ${trucking ? '@3xl:grid-cols-3' : ''}`}>
+      {trucking && <div>
         <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Today's Loads ({d.tickets.length})</h3>
         {d.tickets.length === 0 ? <p className="text-sm text-gray-400">No loads submitted today.</p> : (
           <div className="space-y-1.5">
@@ -86,9 +88,9 @@ export default function DriversPage() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
       <div>
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Pre-Trip Inspection</h3>
+        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Truck check</h3>
         {!d.inspection ? <p className="text-sm text-gray-400">Not completed today.</p> : (
           <div>
             <div className="flex items-center gap-3 mb-3">
@@ -121,7 +123,7 @@ export default function DriversPage() {
           </div>
         )}
       </div>
-      <div>
+      {trucking && <div>
         <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
           Fuel Stops ({d.fuelLogs.length})
           {d.fuelLogs.length > 0 && <span className="ml-2 text-gray-400 normal-case font-normal">— ${d.fuelLogs.reduce((s, f) => s + Number(f.total_cost), 0).toFixed(2)} total</span>}
@@ -139,7 +141,7 @@ export default function DriversPage() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   )
 
@@ -183,20 +185,20 @@ export default function DriversPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-gray-900 break-words">{driver.full_name}</p>
-                          <p className="text-xs text-gray-500">Truck {driver.truck_number ?? '—'}</p>
+                          <p className="text-xs text-gray-500">{trucking ? `Truck ${driver.truck_number ?? '—'}` : driver.phone}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                         {inspectionStatus[driver.id] === 'passed' && <span className="text-xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full">✓</span>}
                         {inspectionStatus[driver.id] === 'failed' && <span className="text-xs font-medium text-red-700 bg-red-50 px-2 py-0.5 rounded-full">⚠</span>}
-                        <span className={`w-2 h-2 rounded-full ${activeToday.has(driver.id) ? 'bg-green-500' : 'bg-gray-300'}`} />
+                        {trucking && <span className={`w-2 h-2 rounded-full ${activeToday.has(driver.id) ? 'bg-green-500' : 'bg-gray-300'}`} />}
                       </div>
                     </div>
-                    <div className="mt-1.5 flex items-center gap-3 ml-12 text-xs text-gray-500">
+                    {trucking && <div className="mt-1.5 flex items-center gap-3 ml-12 text-xs text-gray-500">
                       <span>{loadCounts[driver.id] ?? 0} loads</span>
                       <span>{fuelCounts[driver.id] ?? 0} fuel</span>
                       <span className={activeToday.has(driver.id) ? 'text-green-700' : ''}>{activeToday.has(driver.id) ? 'Active' : 'Not checked in'}</span>
-                    </div>
+                    </div>}
                   </button>
                   {expanded === driver.id && detail && (
                     <div className="bg-gray-50 px-4 py-4 border-t border-gray-100">
@@ -211,15 +213,15 @@ export default function DriversPage() {
 
             {/* Desktop table */}
             <div className="hidden @3xl:block overflow-x-auto">
-              <table className="w-full min-w-[720px]">
+              <table className={`w-full ${trucking ? 'min-w-[720px]' : ''}`}>
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
                     <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Driver</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Truck</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Status</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Inspection</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Loads Today</th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Fuel Stops</th>
+                    {trucking && <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Truck</th>}
+                    {trucking && <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Status</th>}
+                    <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Truck check</th>
+                    {trucking && <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Loads Today</th>}
+                    {trucking && <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Fuel Stops</th>}
                     <th className="text-left text-xs font-medium text-gray-500 px-4 py-3">Phone</th>
                   </tr>
                 </thead>
@@ -233,25 +235,25 @@ export default function DriversPage() {
                             <span className="text-sm font-medium text-gray-900">{driver.full_name}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{driver.truck_number ?? '—'}</td>
-                        <td className="px-4 py-3">
+                        {trucking && <td className="px-4 py-3 text-sm text-gray-700">{driver.truck_number ?? '—'}</td>}
+                        {trucking && <td className="px-4 py-3">
                           <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${activeToday.has(driver.id) ? 'text-green-700' : 'text-gray-500'}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${activeToday.has(driver.id) ? 'bg-green-500' : 'bg-gray-300'}`} />
                             {activeToday.has(driver.id) ? 'Active' : 'Not checked in'}
                           </span>
-                        </td>
+                        </td>}
                         <td className="px-4 py-3">
                           {inspectionStatus[driver.id] === 'passed' && <span className="text-xs font-medium text-green-700 bg-green-50 px-2 py-1 rounded-full">✓ Passed</span>}
                           {inspectionStatus[driver.id] === 'failed' && <span className="text-xs font-medium text-red-700 bg-red-50 px-2 py-1 rounded-full">⚠ Issues</span>}
                           {!inspectionStatus[driver.id] && <span className="text-xs text-gray-400">Not done</span>}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{loadCounts[driver.id] ?? 0}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{fuelCounts[driver.id] ?? 0}</td>
+                        {trucking && <td className="px-4 py-3 text-sm text-gray-700">{loadCounts[driver.id] ?? 0}</td>}
+                        {trucking && <td className="px-4 py-3 text-sm text-gray-700">{fuelCounts[driver.id] ?? 0}</td>}
                         <td className="px-4 py-3 text-sm text-gray-500">{driver.phone ?? '—'}</td>
                       </tr>
                       {expanded === driver.id && detail && (
                         <tr key={`${driver.id}-detail`}>
-                          <td colSpan={7} className="bg-gray-50 px-6 py-4 border-t border-gray-100">
+                          <td colSpan={trucking ? 7 : 3} className="bg-gray-50 px-6 py-4 border-t border-gray-100">
                             {detail.loading ? (
                               <div className="space-y-2">{[...Array(2)].map((_, i) => <div key={i} className="h-8 bg-gray-200 rounded-control animate-pulse" />)}</div>
                             ) : <DetailPanel d={detail} />}

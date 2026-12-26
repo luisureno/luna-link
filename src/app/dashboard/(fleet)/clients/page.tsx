@@ -68,7 +68,7 @@ export default function ClientsPage() {
   async function deleteSelected() {
     if (selectedIds.size === 0) return
     const ids = Array.from(selectedIds)
-    const label = ids.length === 1 ? 'this client' : `these ${ids.length} clients`
+    const label = ids.length === 1 ? 'this customer' : `these ${ids.length} customers`
     if (!confirm(`Delete ${label}? This cannot be undone.`)) return
 
     setDeleting(true)
@@ -115,7 +115,7 @@ export default function ClientsPage() {
           <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
         ) : clients.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-gray-500 text-sm">No clients yet. Add your first client above.</p>
+            <p className="text-gray-500 text-sm">No customers yet. Add your first one above.</p>
           </div>
         ) : (
           <>
