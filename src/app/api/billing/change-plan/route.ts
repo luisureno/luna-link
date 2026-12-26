@@ -1,15 +1,10 @@
 export const dynamic = 'force-dynamic'
 
+import { accountTypeForPlan } from '@/lib/plan-limits'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import type { PlanId, BillingCycle, AccountType } from '@/types'
-
-function accountTypeForPlan(plan: PlanId): AccountType {
-  if (plan === 'solo') return 'solo'
-  if (plan === 'enterprise') return 'enterprise'
-  return 'fleet'
-}
+import type { PlanId, BillingCycle } from '@/types'
 
 export async function POST(request: NextRequest) {
   const adminClient = createAdminClient(

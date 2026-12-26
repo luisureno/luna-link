@@ -80,9 +80,9 @@ export default function CheckInPage() {
           <button
             key={opt.type}
             onClick={() => setSelected(opt.type)}
-            className={`flex flex-col items-center justify-center gap-2 p-5 rounded-lg border-2 min-h-[100px] text-sm font-medium transition-colors ${
+            className={`flex flex-col items-center justify-center gap-2 p-5 rounded-card border-2 min-h-[100px] text-sm font-medium transition-colors ${
               selected === opt.type
-                ? 'border-[#1a1a1a] bg-gray-100 text-gray-900'
+                ? 'border-ink bg-gray-100 text-gray-900'
                 : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
             }`}
           >
@@ -100,7 +100,7 @@ export default function CheckInPage() {
             value={customLabel}
             onChange={e => setCustomLabel(e.target.value)}
             placeholder="Describe the location"
-            className="w-full px-3 py-3 border border-gray-300 rounded text-base focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full px-3 py-3 border border-gray-300 rounded-control text-base focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
       )}
@@ -114,14 +114,14 @@ export default function CheckInPage() {
               onChange={e => setNotes(e.target.value)}
               rows={3}
               placeholder="Any notes..."
-              className="w-full px-3 py-3 border border-gray-300 rounded text-base focus:outline-none focus:ring-2 focus:ring-gray-900 resize-none"
+              className="w-full px-3 py-3 border border-gray-300 rounded-control text-base focus:outline-none focus:ring-2 focus:ring-gray-900 resize-none"
             />
           </div>
 
           <button
             onClick={handleCheckIn}
             disabled={loading || (selected === 'other' && !customLabel)}
-            className="w-full py-4 bg-[#16a34a] text-white text-base font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-12 py-2 bg-[#16a34a] text-white text-base font-medium rounded-control disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Checking in...' : 'Check In Now'}
           </button>

@@ -44,12 +44,12 @@ export default function DriverDispatchesPage() {
     <div className="mx-auto max-w-2xl p-5 pb-28">
       <PageHeader title={t('stop.assigned')} />
       {stops.length === 0 ? (
-        <p className="rounded-[24px] border border-line bg-white p-6 text-lg text-muted">{t('stop.none')}</p>
+        <p className="rounded-card border border-line bg-white p-6 text-lg text-muted">{t('stop.none')}</p>
       ) : (
         <div className="space-y-7">
           {Object.entries(byDate).map(([date, items]) => (
             <section key={date} className="space-y-3">
-              <h2 className="text-xl font-extrabold text-ink">{formatDate(date)}</h2>
+              <h2 className="text-lg font-bold text-ink">{formatDate(date)}</h2>
               <StopList stops={items} />
             </section>
           ))}

@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import type { User, Role, AccountType } from '@/types'
@@ -29,6 +29,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accountType, setAccountType] = useState<AccountType | null>(null)
   const [loading, setLoading] = useState(true)
   const supabase = useMemo(() => createClient(), [])
+  /** Whose profile is loaded now. */
+  const loadedUserId = useRef<string | null>(null)
 
   useEffect(() => {
     let settled = false
@@ -46,12 +48,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    // Never wait for a Supabase call inside this callback. It also runs each time someone
+    // comes back to the tab, while the sign-in lock is held, and the call would wait on that
+    // same lock: from then on nothing loads, saves or signs out.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       settled = true
       setSupabaseUser(session?.user ?? null)
       if (session?.user) {
-        await fetchProfile(session.user.id)
+        const userId = session.user.id
+        // Coming back to the tab as the same person needs no new profile
+        if (loadedUserId.current !== userId) setTimeout(() => fetchProfile(userId), 0)
       } else {
+        loadedUserId.current = null
         setProfile(null)
         setAccountType(null)
         setLoading(false)
@@ -68,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .eq('id', userId)
       .single()
     if (data) {
+      loadedUserId.current = userId
       setProfile(data)
       setAccountType(((data as unknown) as { companies?: { account_type?: AccountType } }).companies?.account_type ?? null)
     }

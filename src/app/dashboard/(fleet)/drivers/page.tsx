@@ -70,13 +70,13 @@ export default function DriversPage() {
   }
 
   const DetailPanel = ({ d }: { d: DriverDetail }) => (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
       <div>
         <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Today's Loads ({d.tickets.length})</h3>
         {d.tickets.length === 0 ? <p className="text-sm text-gray-400">No loads submitted today.</p> : (
           <div className="space-y-1.5">
             {d.tickets.map(t => (
-              <div key={t.id} className="flex items-center justify-between bg-white border border-gray-200 rounded px-3 py-2">
+              <div key={t.id} className="flex items-center justify-between bg-white border border-gray-200 rounded-control px-3 py-2">
                 <div>
                   <p className="text-xs font-medium text-gray-900">#{t.id.slice(0, 8).toUpperCase()}</p>
                   <p className="text-xs text-gray-500">{new Date(t.submitted_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p>
@@ -109,7 +109,7 @@ export default function DriversPage() {
             </div>
             <div className="space-y-1.5">
               {(d.inspection.items as any[]).map((item: any) => (
-                <div key={item.id} className={`flex items-start gap-2 bg-white border rounded px-3 py-2 ${!item.passed ? 'border-red-200' : 'border-gray-200'}`}>
+                <div key={item.id} className={`flex items-start gap-2 bg-white border rounded-control px-3 py-2 ${!item.passed ? 'border-red-200' : 'border-gray-200'}`}>
                   <span className={`text-xs font-bold mt-0.5 ${item.passed ? 'text-green-600' : 'text-red-600'}`}>{item.passed ? '✓' : '✗'}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-gray-900">{item.label}</p>
@@ -129,7 +129,7 @@ export default function DriversPage() {
         {d.fuelLogs.length === 0 ? <p className="text-sm text-gray-400">No fuel stops today.</p> : (
           <div className="space-y-1.5">
             {d.fuelLogs.map(f => (
-              <div key={f.id} className="flex items-center justify-between bg-white border border-gray-200 rounded px-3 py-2">
+              <div key={f.id} className="flex items-center justify-between bg-white border border-gray-200 rounded-control px-3 py-2">
                 <div>
                   <p className="text-xs font-medium text-gray-900">{Number(f.gallons).toFixed(3)} gal @ ${Number(f.price_per_gallon).toFixed(3)}</p>
                   <p className="text-xs text-gray-500">{new Date(f.logged_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p>
@@ -159,7 +159,7 @@ export default function DriversPage() {
     <div>
       <PageHeader title="Drivers" subtitle="All active drivers in your company" />
 
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+      <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
         {loading ? (
           <div className="divide-y divide-gray-100">{skeletonCards}</div>
         ) : drivers.length === 0 ? (
@@ -169,7 +169,7 @@ export default function DriversPage() {
         ) : (
           <>
             {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
+            <div className="@3xl:hidden divide-y divide-gray-100">
               {drivers.map(driver => (
                 <div key={driver.id}>
                   <button
@@ -177,12 +177,12 @@ export default function DriversPage() {
                     className="w-full text-left p-4 hover:bg-gray-50 active:bg-gray-100"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-600 flex-shrink-0">
                           {driver.full_name.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-gray-900 truncate">{driver.full_name}</p>
+                          <p className="text-sm font-medium text-gray-900 break-words">{driver.full_name}</p>
                           <p className="text-xs text-gray-500">Truck {driver.truck_number ?? '—'}</p>
                         </div>
                       </div>
@@ -201,7 +201,7 @@ export default function DriversPage() {
                   {expanded === driver.id && detail && (
                     <div className="bg-gray-50 px-4 py-4 border-t border-gray-100">
                       {detail.loading ? (
-                        <div className="space-y-2">{[...Array(2)].map((_, i) => <div key={i} className="h-8 bg-gray-200 rounded animate-pulse" />)}</div>
+                        <div className="space-y-2">{[...Array(2)].map((_, i) => <div key={i} className="h-8 bg-gray-200 rounded-control animate-pulse" />)}</div>
                       ) : <DetailPanel d={detail} />}
                     </div>
                   )}
@@ -210,7 +210,7 @@ export default function DriversPage() {
             </div>
 
             {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden @3xl:block overflow-x-auto">
               <table className="w-full min-w-[720px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -253,7 +253,7 @@ export default function DriversPage() {
                         <tr key={`${driver.id}-detail`}>
                           <td colSpan={7} className="bg-gray-50 px-6 py-4 border-t border-gray-100">
                             {detail.loading ? (
-                              <div className="space-y-2">{[...Array(2)].map((_, i) => <div key={i} className="h-8 bg-gray-200 rounded animate-pulse" />)}</div>
+                              <div className="space-y-2">{[...Array(2)].map((_, i) => <div key={i} className="h-8 bg-gray-200 rounded-control animate-pulse" />)}</div>
                             ) : <DetailPanel d={detail} />}
                           </td>
                         </tr>

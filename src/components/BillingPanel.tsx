@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePlan } from '@/lib/usePlan'
 import { formatPrice, PLAN_LIMITS } from '@/lib/plan-limits'
 import type { Plan, PlanId, BillingCycle } from '@/types'
-import { BRAND } from '@/lib/brand'
+import { BRAND, FREE_FOR_NOW, FREE_LABEL } from '@/lib/brand'
 
 interface Props {
   backHref: string
@@ -119,12 +119,12 @@ export function BillingPanel({ backHref }: Props) {
           ← Back to settings
         </Link>
         {statusMsg && (
-          <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded">
+          <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded-full">
             {statusMsg}
           </span>
         )}
         {errorMsg && (
-          <span className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded">
+          <span className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded-full">
             {errorMsg}
           </span>
         )}
@@ -132,24 +132,24 @@ export function BillingPanel({ backHref }: Props) {
 
       <div>
         <h1 className="text-xl md:text-2xl font-semibold text-gray-900">Billing & plan</h1>
-        <p className="text-sm text-gray-600 mt-1">Manage your subscription and payment.</p>
+        <p className="text-sm text-gray-600 mt-1">{FREE_FOR_NOW ? 'Every plan is free for now. Nothing to pay.' : 'Manage your subscription and payment.'}</p>
       </div>
 
       {/* Current plan summary */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 md:p-6">
+      <div className="bg-white border border-gray-200 rounded-card p-5 md:p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Current plan</p>
             <p className="text-2xl font-semibold text-gray-900 mt-1">{plan?.name ?? '—'}</p>
             {plan && (
               <p className="text-xs text-gray-500 mt-1">
-                {formatPrice(plan.price_monthly)}/mo · Billed {subscription?.billing_cycle ?? 'monthly'}
+                {FREE_FOR_NOW ? FREE_LABEL : `${formatPrice(plan.price_monthly)}/mo · Billed ${subscription?.billing_cycle ?? 'monthly'}`}
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             {onTrial && daysLeft !== null && daysLeft > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1a1a1a] text-white px-2.5 py-1 text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-ink text-white px-2.5 py-1 text-xs font-medium">
                 <Sparkles size={11} /> {daysLeft} day{daysLeft === 1 ? '' : 's'} left in trial
               </span>
             )}
@@ -173,55 +173,59 @@ export function BillingPanel({ backHref }: Props) {
       </div>
 
       {/* Payment method */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 md:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <CreditCard size={15} className="text-gray-700" />
-              <h2 className="text-sm font-semibold text-gray-900">Payment method</h2>
+      {!FREE_FOR_NOW && (
+        <div className="bg-white border border-gray-200 rounded-card p-5 md:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <CreditCard size={15} className="text-gray-700" />
+                <h2 className="text-sm font-semibold text-gray-900">Payment method</h2>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                Self-serve card billing is rolling out soon. For now, we'll activate your plan manually after a quick call — no card charged until you confirm.
+              </p>
             </div>
-            <p className="text-xs text-gray-500 mt-2">
-              Self-serve card billing is rolling out soon. For now, we'll activate your plan manually after a quick call — no card charged until you confirm.
-            </p>
+            {!isActive && (
+              <button
+                onClick={activateBilling}
+                disabled={saving}
+                className="flex-shrink-0 px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+              >
+                {saving ? 'Activating…' : 'Activate now'}
+              </button>
+            )}
           </div>
-          {!isActive && (
-            <button
-              onClick={activateBilling}
-              disabled={saving}
-              className="flex-shrink-0 px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
-            >
-              {saving ? 'Activating…' : 'Activate now'}
-            </button>
-          )}
+          <p className="text-[11px] text-gray-400 mt-3">
+            Questions? Email <a href={`mailto:${BRAND.supportEmail}`} className="text-gray-700 underline">{BRAND.supportEmail}</a>.
+          </p>
         </div>
-        <p className="text-[11px] text-gray-400 mt-3">
-          Questions? Email <a href={`mailto:${BRAND.supportEmail}`} className="text-gray-700 underline">{BRAND.supportEmail}</a>.
-        </p>
-      </div>
+      )}
 
       {/* Change plan */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 md:p-6">
+      <div className="bg-white border border-gray-200 rounded-card p-5 md:p-6">
         <h2 className="text-sm font-semibold text-gray-900">Change plan</h2>
         <p className="text-xs text-gray-500 mt-1 mb-4">Pick a plan that fits your fleet.</p>
 
-        <div className="inline-flex bg-gray-100 rounded-lg p-1 mb-4">
-          <button
-            onClick={() => setCycle('monthly')}
-            className={`px-3 py-1 text-xs font-medium rounded-md ${
-              cycle === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
-            }`}
-          >
-            Monthly
-          </button>
-          <button
-            onClick={() => setCycle('annual')}
-            className={`px-3 py-1 text-xs font-medium rounded-md ${
-              cycle === 'annual' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
-            }`}
-          >
-            Annual <span className="text-[9px] text-green-700 font-semibold">–2 mo</span>
-          </button>
-        </div>
+        {!FREE_FOR_NOW && (
+          <div className="inline-flex bg-gray-100 rounded-control p-1 mb-4">
+            <button
+              onClick={() => setCycle('monthly')}
+              className={`px-3 py-1 text-xs font-medium rounded-control ${
+                cycle === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              onClick={() => setCycle('annual')}
+              className={`px-3 py-1 text-xs font-medium rounded-control ${
+                cycle === 'annual' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              }`}
+            >
+              Annual <span className="text-[9px] text-green-700 font-semibold">–2 mo</span>
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {selectablePlans.map(p => {
@@ -234,21 +238,27 @@ export function BillingPanel({ backHref }: Props) {
                 key={p.id}
                 type="button"
                 onClick={() => setSelected(p.id)}
-                className={`text-left rounded-lg border-2 p-4 flex flex-col transition ${
-                  isSelected ? 'border-[#1a1a1a]' : 'border-gray-200 hover:border-gray-400'
+                className={`text-left rounded-card border-2 p-4 flex flex-col transition ${
+                  isSelected ? 'border-ink' : 'border-gray-200 hover:border-gray-400'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-gray-900">{p.name}</p>
                   {isCurrent && (
-                    <span className="text-[10px] font-medium text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-medium text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded-full">
                       Current
                     </span>
                   )}
                 </div>
                 <div className="flex items-baseline gap-1 mt-2">
-                  <span className="text-2xl font-semibold text-gray-900">{formatPrice(price)}</span>
-                  <span className="text-[11px] text-gray-500">/ mo</span>
+                  {FREE_FOR_NOW ? (
+                    <span className="text-base font-semibold text-gray-900">{FREE_LABEL}</span>
+                  ) : (
+                    <>
+                      <span className="text-2xl font-semibold text-gray-900">{formatPrice(price)}</span>
+                      <span className="text-[11px] text-gray-500">/ mo</span>
+                    </>
+                  )}
                 </div>
                 <p className="text-[11px] text-gray-500 mt-1">
                   {limits.drivers === null
@@ -263,7 +273,7 @@ export function BillingPanel({ backHref }: Props) {
         <div className="mt-5 flex items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
             {selectedPlan && selectedPlan.id !== plan?.id
-              ? `Switch to ${selectedPlan.name} — ${formatPrice(
+              ? FREE_FOR_NOW ? `Switch to ${selectedPlan.name}` : `Switch to ${selectedPlan.name} — ${formatPrice(
                   cycle === 'monthly' ? selectedPlan.price_monthly : Math.round((selectedPlan.price_annual ?? selectedPlan.price_monthly * 12) / 12)
                 )}/mo`
               : 'Pick a different plan to enable switching.'}
@@ -271,7 +281,7 @@ export function BillingPanel({ backHref }: Props) {
           <button
             onClick={changePlan}
             disabled={saving || !selected || (currentIsSelected && cycle === subscription?.billing_cycle)}
-            className="px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
           >
             {saving ? 'Saving…' : 'Save changes'}
             <ArrowRight size={13} />
@@ -280,8 +290,8 @@ export function BillingPanel({ backHref }: Props) {
       </div>
 
       {/* Danger zone */}
-      {!isCanceled && (
-        <div className="bg-white border border-red-200 rounded-xl p-5 md:p-6">
+      {!isCanceled && !FREE_FOR_NOW && (
+        <div className="bg-white border border-red-200 rounded-card p-5 md:p-6">
           <h2 className="text-sm font-semibold text-red-700">Cancel subscription</h2>
           <p className="text-xs text-gray-600 mt-1">
             Cancelling stops billing at the end of your current period. You'll keep access until then, then lose it.
@@ -289,7 +299,7 @@ export function BillingPanel({ backHref }: Props) {
           <button
             onClick={cancelSubscription}
             disabled={saving}
-            className="mt-3 px-4 py-2 border border-red-300 text-red-700 bg-white rounded text-sm font-medium hover:bg-red-50 disabled:opacity-50"
+            className="mt-3 px-4 py-2 border border-red-300 text-red-700 bg-white rounded-control text-sm font-medium hover:bg-red-50 disabled:opacity-50"
           >
             Cancel subscription
           </button>

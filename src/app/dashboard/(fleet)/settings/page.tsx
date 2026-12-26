@@ -6,11 +6,13 @@ import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { BillingSetupTab } from '@/components/settings/BillingSetupTab'
+import { CheckListCard } from '@/components/trucks/CheckListCard'
 import type { User, TicketTemplate, TemplateField, FieldType } from '@/types'
 
-const tabs = ['Company', 'Users', 'Ticket Templates', 'Job Sites', 'Billing Setup']
+const tabs = ['Company', 'Truck Check', 'Users', 'Ticket Templates', 'Job Sites', 'Billing Setup']
 const fieldTypes: { value: FieldType; label: string }[] = [
   { value: 'text', label: 'Text Input' },
   { value: 'number', label: 'Number Input' },
@@ -212,9 +214,9 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Settings" />
 
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div className="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
         {tabs.map(t => (
-          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t ? 'border-[#1a1a1a] text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t ? 'border-ink text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {t}
           </button>
         ))}
@@ -222,14 +224,14 @@ export default function SettingsPage() {
 
       {/* Company Tab */}
       {tab === 'Company' && (
-        <div className="bg-white border border-gray-200 rounded-lg p-5 max-w-lg">
+        <div className="bg-white border border-gray-200 rounded-card p-5 max-w-lg">
           <h2 className="text-base font-medium mb-4">Company Info</h2>
 
           {/* Logo upload */}
           <div className="mb-5">
             <label className="block text-sm font-medium text-gray-700 mb-2">Business Logo</label>
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-20 h-20 rounded-control border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
                 {logoUrl
                   ? <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
                   : <span className="text-xs text-gray-400 text-center px-1">No logo</span>
@@ -237,7 +239,7 @@ export default function SettingsPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <label className={`inline-block px-4 py-2 text-sm font-medium border border-gray-300 rounded cursor-pointer hover:bg-gray-50 ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <label className={`inline-block px-4 py-2 text-sm font-medium border border-gray-300 rounded-control cursor-pointer hover:bg-gray-50 ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
                     {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace Logo' : 'Upload Logo'}
                     <input
                       type="file"
@@ -251,7 +253,7 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={removeLogo}
-                      className="px-3 py-2 text-sm text-red-600 border border-red-200 rounded hover:bg-red-50"
+                      className="px-3 py-2 text-sm text-red-600 border border-red-200 rounded-control hover:bg-red-50"
                     >
                       Remove
                     </button>
@@ -265,17 +267,17 @@ export default function SettingsPage() {
           <form onSubmit={handleCompanySubmit(saveCompany)} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
-              <input {...registerCompany('name')} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+              <input {...registerCompany('name')} className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-              <input {...registerCompany('address')} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+              <input {...registerCompany('address')} className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-              <input {...registerCompany('phone')} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+              <input {...registerCompany('phone')} className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
-            <button type="submit" disabled={saving || !companyLoaded} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
+            <button type="submit" disabled={saving || !companyLoaded} className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50">
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
             {companyMessage && <p role="status" className="text-sm text-gray-700">{companyMessage}</p>}
@@ -283,30 +285,33 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {/* Truck Check Tab */}
+      {tab === 'Truck Check' && <CheckListCard className="max-w-lg" />}
+
       {/* Users Tab */}
       {tab === 'Users' && (
         <div>
           {newLogin && (
-            <div role="status" className="bg-white border-2 border-gray-900 rounded-lg p-5 mb-4">
+            <div role="status" className="bg-white border-2 border-gray-900 rounded-card p-5 mb-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-1">Login created</h3>
               <p className="text-sm text-gray-700 mb-3">Write this down now. You will not see this password again.</p>
               <p className="text-sm text-gray-900">Email: <strong>{newLogin.email}</strong></p>
               <p className="text-sm text-gray-900 mb-3">Password: <strong className="font-mono">{newLogin.password}</strong></p>
-              <button onClick={() => setNewLogin(null)} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded">I saved it</button>
+              <button onClick={() => setNewLogin(null)} className="px-4 py-2 bg-ink text-white text-sm rounded-control">I saved it</button>
             </div>
           )}
           {inviteToken && (
-            <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
+            <div className="bg-white border border-gray-200 rounded-card p-5 mb-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-1">Driver invite link</h3>
               <p className="text-xs text-gray-500 mb-3">Share this with new drivers. They register on their phone and join your company automatically.</p>
               <div className="flex items-center gap-2">
                 <input
                   readOnly
                   value={typeof window !== 'undefined' ? `${window.location.origin}/join/${inviteToken}` : ''}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 bg-gray-50 font-mono"
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-700 bg-gray-50 font-mono"
                   onClick={e => (e.target as HTMLInputElement).select()}
                 />
-                <button onClick={copyInviteLink} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 whitespace-nowrap">
+                <button onClick={copyInviteLink} className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 whitespace-nowrap">
                   {copied ? 'Copied!' : 'Copy Link'}
                 </button>
               </div>
@@ -314,13 +319,13 @@ export default function SettingsPage() {
           )}
 
           <div className="flex justify-end mb-4">
-            <button onClick={() => setShowUserModal(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800">
+            <button onClick={() => setShowUserModal(true)} className="flex items-center gap-2 px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800">
               <Plus size={16} /> Add User
             </button>
           </div>
-          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+          <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
             {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
+            <div className="@3xl:hidden divide-y divide-gray-100">
               {users.map(u => (
                 <div key={u.id} className="p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -337,14 +342,14 @@ export default function SettingsPage() {
                   </div>
                   {editingPayUserId === u.id && (
                     <div className="mt-3 pt-3 border-t border-gray-100 flex flex-col gap-2">
-                      <select value={payType} onChange={e => setPayType(e.target.value as 'per_load' | 'hourly')} className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white">
+                      <select value={payType} onChange={e => setPayType(e.target.value as 'per_load' | 'hourly')} className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 bg-white">
                         <option value="per_load">Per Load</option>
                         <option value="hourly">Hourly</option>
                       </select>
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-gray-500">$</span>
-                        <input type="number" step="0.01" min="0" value={payRate} onChange={e => setPayRate(e.target.value)} placeholder={payType === 'per_load' ? '0.00 per load' : '0.00 per hour'} className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-                        <button onClick={() => savePayRate(u.id)} disabled={savingPay} className="px-3 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
+                        <input type="number" step="0.01" min="0" value={payRate} onChange={e => setPayRate(e.target.value)} placeholder={payType === 'per_load' ? '0.00 per load' : '0.00 per hour'} className="flex-1 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                        <button onClick={() => savePayRate(u.id)} disabled={savingPay} className="px-3 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50">
                           {savingPay ? 'Saving...' : 'Save'}
                         </button>
                       </div>
@@ -355,7 +360,7 @@ export default function SettingsPage() {
             </div>
 
             {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden @3xl:block overflow-x-auto">
               <table className="w-full min-w-[600px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -388,15 +393,15 @@ export default function SettingsPage() {
                         <tr key={`${u.id}-pay`} className="bg-gray-50">
                           <td colSpan={6} className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                              <select value={payType} onChange={e => setPayType(e.target.value as 'per_load' | 'hourly')} className="px-3 py-1.5 border border-gray-300 rounded text-sm text-gray-900 bg-white">
+                              <select value={payType} onChange={e => setPayType(e.target.value as 'per_load' | 'hourly')} className="px-3 py-1.5 border border-gray-300 rounded-control text-sm text-gray-900 bg-white">
                                 <option value="per_load">Per Load</option>
                                 <option value="hourly">Hourly</option>
                               </select>
                               <div className="flex items-center gap-1">
                                 <span className="text-sm text-gray-500">$</span>
-                                <input type="number" step="0.01" min="0" value={payRate} onChange={e => setPayRate(e.target.value)} placeholder={payType === 'per_load' ? '0.00 per load' : '0.00 per hour'} className="w-36 px-3 py-1.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                                <input type="number" step="0.01" min="0" value={payRate} onChange={e => setPayRate(e.target.value)} placeholder={payType === 'per_load' ? '0.00 per load' : '0.00 per hour'} className="w-36 px-3 py-1.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
                               </div>
-                              <button onClick={() => savePayRate(u.id)} disabled={savingPay} className="px-3 py-1.5 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
+                              <button onClick={() => savePayRate(u.id)} disabled={savingPay} className="px-3 py-1.5 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50">
                                 {savingPay ? 'Saving...' : 'Save'}
                               </button>
                             </div>
@@ -416,7 +421,7 @@ export default function SettingsPage() {
       {tab === 'Ticket Templates' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="col-span-1">
-            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
                 <span className="text-sm font-medium">Templates</span>
                 <button onClick={() => { setSelectedTemplate(null); setTemplateName(''); setTemplateFields([]) }} className="text-xs text-gray-500 hover:text-gray-700">+ New</button>
@@ -429,18 +434,18 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-lg p-5">
+          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-card p-5">
             <div className="mb-4">
-              <input value={templateName} onChange={e => setTemplateName(e.target.value)} placeholder="Template name..." className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-gray-900" />
+              <input value={templateName} onChange={e => setTemplateName(e.target.value)} placeholder="Template name..." className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
 
             <div className="space-y-2 mb-4">
               {templateFields.map((field, idx) => (
-                <div key={field.id} className="flex items-center gap-2 p-3 border border-gray-200 rounded bg-gray-50">
+                <div key={field.id} className="flex items-center gap-2 p-3 border border-gray-200 rounded-control bg-gray-50">
                   <div className="flex-1 space-y-1.5">
-                    <input value={field.label} onChange={e => updateField(field.id, { label: e.target.value })} className="w-full px-2 py-1 border border-gray-300 rounded text-sm text-gray-900" />
+                    <input value={field.label} onChange={e => updateField(field.id, { label: e.target.value })} className="w-full px-2 py-1 border border-gray-300 rounded-control text-sm text-gray-900" />
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded">{field.type}</span>
+                      <span className="text-xs text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full">{field.type}</span>
                       <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
                         <input type="checkbox" checked={field.required} onChange={e => updateField(field.id, { required: e.target.checked })} className="w-3 h-3" />
                         Required
@@ -452,21 +457,21 @@ export default function SettingsPage() {
                         onChange={e => updateField(field.id, { options: e.target.value.split('\n').filter(Boolean) })}
                         placeholder="One option per line"
                         rows={2}
-                        className="w-full px-2 py-1 border border-gray-300 rounded text-xs resize-none"
+                        className="w-full px-2 py-1 border border-gray-300 rounded-control text-xs resize-none"
                       />
                     )}
                   </div>
                   <div className="flex flex-col gap-1">
-                    <button onClick={() => moveField(field.id, -1)} disabled={idx === 0} className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"><ChevronUp size={14} /></button>
-                    <button onClick={() => moveField(field.id, 1)} disabled={idx === templateFields.length - 1} className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"><ChevronDown size={14} /></button>
-                    <button onClick={() => removeField(field.id)} className="p-1 hover:bg-red-100 text-red-500 rounded"><Trash2 size={14} /></button>
+                    <button onClick={() => moveField(field.id, -1)} disabled={idx === 0} className="p-1 hover:bg-gray-200 rounded-control disabled:opacity-30"><ChevronUp size={14} /></button>
+                    <button onClick={() => moveField(field.id, 1)} disabled={idx === templateFields.length - 1} className="p-1 hover:bg-gray-200 rounded-control disabled:opacity-30"><ChevronDown size={14} /></button>
+                    <button onClick={() => removeField(field.id)} className="p-1 hover:bg-red-100 text-red-500 rounded-control"><Trash2 size={14} /></button>
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="flex items-center gap-2 mb-4">
-              <select className="px-3 py-2 border border-gray-300 rounded text-sm bg-white focus:outline-none" id="field-type-select">
+              <select className="px-3 py-2 border border-gray-300 rounded-control text-sm bg-white focus:outline-none" id="field-type-select">
                 {fieldTypes.map(ft => <option key={ft.value} value={ft.value}>{ft.label}</option>)}
               </select>
               <button
@@ -474,13 +479,13 @@ export default function SettingsPage() {
                   const sel = (document.getElementById('field-type-select') as HTMLSelectElement).value as FieldType
                   addField(sel)
                 }}
-                className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50"
+                className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-control text-sm hover:bg-gray-50"
               >
                 <Plus size={14} /> Add Field
               </button>
             </div>
 
-            <button onClick={saveTemplate} disabled={saving || !templateName} className="px-4 py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-50">
+            <button onClick={saveTemplate} disabled={saving || !templateName} className="px-4 py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-50">
               {saving ? 'Saving...' : 'Save Template'}
             </button>
           </div>
@@ -489,7 +494,7 @@ export default function SettingsPage() {
 
       {/* Job Sites Tab */}
       {tab === 'Job Sites' && (
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
+        <div className="bg-white border border-gray-200 rounded-card p-5">
           <p className="text-sm text-gray-500">Job sites are managed per client. Go to <strong>Clients</strong> and click a client to manage their job sites.</p>
         </div>
       )}
@@ -498,7 +503,7 @@ export default function SettingsPage() {
       {tab === 'Billing Setup' && <BillingSetupTab />}
 
       {/* Language Preference */}
-      <div className="bg-white border border-gray-200 rounded-lg p-5 max-w-lg mt-6">
+      <div className="bg-white border border-gray-200 rounded-card p-5 max-w-lg mt-6">
         <div className="flex items-center gap-2 mb-3">
           <Globe size={16} className="text-gray-500" />
           <h2 className="text-base font-medium text-gray-900">Language</h2>
@@ -507,13 +512,13 @@ export default function SettingsPage() {
         <div className="flex gap-2">
           <button
             onClick={() => setLang('en')}
-            className={`flex-1 py-2 rounded border text-sm font-medium transition-colors ${lang === 'en' ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`flex-1 py-2 rounded-control border text-sm font-medium transition-colors ${lang === 'en' ? 'bg-ink text-white border-ink' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             English
           </button>
           <button
             onClick={() => setLang('es')}
-            className={`flex-1 py-2 rounded border text-sm font-medium transition-colors ${lang === 'es' ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`flex-1 py-2 rounded-control border text-sm font-medium transition-colors ${lang === 'es' ? 'bg-ink text-white border-ink' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             Español
           </button>
@@ -522,47 +527,41 @@ export default function SettingsPage() {
 
       {/* Add User Modal */}
       {showUserModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-lg w-full sm:max-w-md max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-base font-medium">Add User</h2>
-              <button onClick={() => setShowUserModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+        <Modal title="Add User" onClose={() => setShowUserModal(false)}>
+          <form onSubmit={handleUserSubmit(inviteUser)} className="p-5 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name <span className="text-red-500">*</span></label>
+              <input {...registerUser('full_name', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
-            <form onSubmit={handleUserSubmit(inviteUser)} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name <span className="text-red-500">*</span></label>
-                <input {...registerUser('full_name', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email <span className="text-red-500">*</span></label>
-                <input type="email" {...registerUser('email', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                <input {...registerUser('phone')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Role <span className="text-red-500">*</span></label>
-                <select {...registerUser('role', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-900">
-                  <option value="driver">Driver</option>
-                  <option value="dispatcher">Dispatcher</option>
-                  <option value="owner">Owner</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Truck Number</label>
-                <input {...registerUser('truck_number')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" placeholder="e.g. T-101" />
-              </div>
-              {inviteError && <p role="alert" className="text-sm text-red-600">{inviteError}</p>}
-              <div className="flex gap-3 pt-2 pb-safe">
-                <button type="button" onClick={() => setShowUserModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium">Cancel</button>
-                <button type="submit" disabled={inviting} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
-                  {inviting ? 'Creating...' : 'Add User'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email <span className="text-red-500">*</span></label>
+              <input type="email" {...registerUser('email', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <input {...registerUser('phone')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role <span className="text-red-500">*</span></label>
+              <select {...registerUser('role', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-900">
+                <option value="driver">Driver</option>
+                <option value="dispatcher">Dispatcher</option>
+                <option value="owner">Owner</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Truck Number</label>
+              <input {...registerUser('truck_number')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" placeholder="e.g. T-101" />
+            </div>
+            {inviteError && <p role="alert" className="text-sm text-red-600">{inviteError}</p>}
+            <div className="flex gap-3 pt-2 pb-safe">
+              <button type="button" onClick={() => setShowUserModal(false)} className="flex-1 min-h-11 py-2 border border-gray-300 rounded-control text-sm font-medium">Cancel</button>
+              <button type="submit" disabled={inviting} className="flex-1 min-h-11 py-2 bg-ink text-white rounded-control text-sm font-medium disabled:opacity-50">
+                {inviting ? 'Creating...' : 'Add User'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   )

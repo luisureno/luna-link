@@ -3,6 +3,8 @@ export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
 import { isAdmin } from '@/lib/admin-auth'
+import { accountTypeForPlan } from '@/lib/plan-limits'
+import { isPublicPlan } from '@/lib/plans-public'
 
 function generateTempPassword() {
   return (
@@ -28,11 +30,15 @@ export async function POST(request: NextRequest) {
     owner_full_name,
     owner_email,
     owner_phone,
+    plan,
     request_id, // optional — mark request as onboarded
   } = body
 
   if (!company_name || !owner_full_name || !owner_email) {
     return Response.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+  if (!isPublicPlan(plan)) {
+    return Response.json({ error: 'Pick a plan' }, { status: 400 })
   }
 
   // 1. Create company
@@ -42,6 +48,8 @@ export async function POST(request: NextRequest) {
       name: company_name,
       address: company_address || null,
       phone: company_phone || null,
+      account_type: accountTypeForPlan(plan),
+      plan_id: plan,
     })
     .select('id, invite_token')
     .single()

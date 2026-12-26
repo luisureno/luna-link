@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import { Camera, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
+import { loadTruckBoard, todayTruck } from '@/lib/trucks'
 
 export default function FuelPage() {
   const { profile, accountType } = useAuth()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const homePath = '/driver'
+  const [saveFailed, setSaveFailed] = useState(false)
 
   // Diesel
   const [gallons, setGallons] = useState('')
@@ -98,6 +100,7 @@ export default function FuelPage() {
   async function handleSubmit() {
     if (!canSubmit || !profile) return
     setSubmitting(true)
+    setSaveFailed(false)
     try {
       let latitude: number | null = null
       let longitude: number | null = null
@@ -137,21 +140,31 @@ export default function FuelPage() {
       const defTotalCost = addDef ? defTotal : null
       const logDate = new Date().toISOString().split('T')[0]
 
-      await supabase.from('fuel_logs').insert({
+      const board = await loadTruckBoard(supabase, profile.company_id)
+      const truck = board && todayTruck(board, profile.id)
+
+      const { error: saveError } = await supabase.from('fuel_logs').insert({
         company_id: profile.company_id,
         driver_id: profile.id,
         gallons: gallons ? parseFloat(gallons) : 0,
         price_per_gallon: pricePerGallon ? parseFloat(pricePerGallon) : 0,
         total_cost: totalCost,
         receipt_url,
-        def_gallons: addDef && defGallons ? parseFloat(defGallons) : null,
-        def_price_per_gallon: addDef && defPricePerGallon ? parseFloat(defPricePerGallon) : null,
-        def_total_cost: defTotalCost,
-        def_receipt_url,
+        ...(addDef && {
+          def_gallons: defGallons ? parseFloat(defGallons) : null,
+          def_price_per_gallon: defPricePerGallon ? parseFloat(defPricePerGallon) : null,
+          def_total_cost: defTotalCost,
+          def_receipt_url,
+        }),
+        ...(truck && { truck_id: truck.id }),
         latitude,
         longitude,
         logged_at: new Date().toISOString(),
       })
+      if (saveError) {
+        setSaveFailed(true)
+        return
+      }
 
       const { data: existing } = await supabase
         .from('daily_logs')
@@ -206,7 +219,7 @@ export default function FuelPage() {
             onChange={handleReceiptPhoto}
             disabled={scanning}
           />
-          <div className={`relative w-full rounded-2xl overflow-hidden border-2 transition-colors ${scanning ? 'border-gray-300 bg-gray-50' : 'border-gray-400 bg-white hover:border-gray-600 hover:bg-gray-50'}`}
+          <div className={`relative w-full rounded-card overflow-hidden border-2 transition-colors ${scanning ? 'border-gray-300 bg-gray-50' : 'border-gray-400 bg-white hover:border-gray-600 hover:bg-gray-50'}`}
             style={{ minHeight: 180 }}>
             <div className="flex flex-col items-center justify-center gap-3 py-12 px-4">
               {scanning ? (
@@ -216,7 +229,7 @@ export default function FuelPage() {
                 </>
               ) : (
                 <>
-                  <div className="w-16 h-16 rounded-full bg-[#1a1a1a] flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full bg-ink flex items-center justify-center">
                     <Camera size={28} className="text-white" />
                   </div>
                   <div className="text-center">
@@ -229,7 +242,7 @@ export default function FuelPage() {
           </div>
         </label>
       ) : (
-        <div className="relative rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+        <div className="relative rounded-card overflow-hidden border border-gray-200 shadow-sm">
           <img src={receiptPreview} alt="Fuel receipt" className="w-full object-cover max-h-56" style={{ filter: 'contrast(1.06) brightness(1.03)' }} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
@@ -243,7 +256,7 @@ export default function FuelPage() {
       )}
 
       {/* ── Diesel fields ───────────────────────────────────────────── */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
+      <div className="bg-white border border-gray-200 rounded-card p-4 space-y-3">
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Diesel</p>
 
         <div className="grid grid-cols-2 gap-3">
@@ -252,7 +265,7 @@ export default function FuelPage() {
             <input
               type="text" inputMode="decimal" placeholder="0.000"
               value={gallons} onChange={e => { setGallons(e.target.value); setTotalOverride('') }}
-              className="w-full px-3 py-3 border border-gray-200 rounded-xl text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full px-3 py-3 border border-gray-200 rounded-control text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
           <div>
@@ -262,7 +275,7 @@ export default function FuelPage() {
               <input
                 type="text" inputMode="decimal" placeholder="0.000"
                 value={pricePerGallon} onChange={e => { setPricePerGallon(e.target.value); setTotalOverride('') }}
-                className="w-full pl-7 pr-3 py-3 border border-gray-200 rounded-xl text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                className="w-full pl-7 pr-3 py-3 border border-gray-200 rounded-control text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
               />
             </div>
           </div>
@@ -278,13 +291,13 @@ export default function FuelPage() {
             <input
               type="text" inputMode="decimal" placeholder="0.00"
               value={totalOverride} onChange={e => { setTotalOverride(e.target.value); setGallons(''); setPricePerGallon('') }}
-              className="w-full pl-7 pr-3 py-3 border border-gray-200 rounded-xl text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full pl-7 pr-3 py-3 border border-gray-200 rounded-control text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
         </div>
 
         {dieselTotal !== null && dieselTotal > 0 && (
-          <div className="flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between bg-gray-50 rounded-card px-4 py-3">
             <span className="text-sm text-gray-500">Diesel total</span>
             <span className="text-xl font-bold text-gray-900">${dieselTotal.toFixed(2)}</span>
           </div>
@@ -292,7 +305,7 @@ export default function FuelPage() {
       </div>
 
       {/* ── DEF section ─────────────────────────────────────────────── */}
-      <div className={`rounded-2xl border-2 p-4 space-y-3 transition-colors ${addDef ? 'bg-blue-50 border-blue-300' : 'bg-white border-gray-200'}`}>
+      <div className={`rounded-card border-2 p-4 space-y-3 transition-colors ${addDef ? 'bg-blue-50 border-blue-300' : 'bg-white border-gray-200'}`}>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">DEF</p>
@@ -301,7 +314,7 @@ export default function FuelPage() {
           <button
             type="button"
             onClick={() => setAddDef(v => !v)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${addDef ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            className={`px-4 py-2 rounded-control text-sm font-semibold transition-colors ${addDef ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
           >
             {addDef ? 'Added ✓' : 'Add DEF'}
           </button>
@@ -313,14 +326,14 @@ export default function FuelPage() {
             {!defReceiptPreview ? (
               <label className="block cursor-pointer">
                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleDefReceiptPhoto} disabled={scanningDef} />
-                <div className={`flex items-center justify-center gap-2 py-3 border-2 rounded-xl text-sm font-medium transition-colors ${scanningDef ? 'border-blue-200 text-blue-300' : 'border-blue-400 text-blue-700 hover:border-blue-600'}`}>
+                <div className={`flex items-center justify-center gap-2 py-3 border-2 rounded-card text-sm font-medium transition-colors ${scanningDef ? 'border-blue-200 text-blue-300' : 'border-blue-400 text-blue-700 hover:border-blue-600'}`}>
                   {scanningDef
                     ? <><span className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />Reading DEF receipt…</>
                     : <><Camera size={16} />Snap DEF receipt (optional)</>}
                 </div>
               </label>
             ) : (
-              <div className="relative rounded-xl overflow-hidden border border-blue-200">
+              <div className="relative rounded-card overflow-hidden border border-blue-200">
                 <img src={defReceiptPreview} alt="DEF receipt" className="w-full object-cover max-h-32" />
                 <div className="absolute bottom-2 right-2">
                   <label className="cursor-pointer bg-white/90 text-gray-900 text-xs font-medium px-2 py-1 rounded-full">
@@ -337,7 +350,7 @@ export default function FuelPage() {
                 <input
                   type="text" inputMode="decimal" placeholder="0.000"
                   value={defGallons} onChange={e => setDefGallons(e.target.value)}
-                  className="w-full px-3 py-3 border border-blue-200 rounded-xl text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="w-full px-3 py-3 border border-blue-200 rounded-control text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
                 />
               </div>
               <div>
@@ -347,7 +360,7 @@ export default function FuelPage() {
                   <input
                     type="text" inputMode="decimal" placeholder="0.000"
                     value={defPricePerGallon} onChange={e => setDefPricePerGallon(e.target.value)}
-                    className="w-full pl-7 pr-3 py-3 border border-blue-200 rounded-xl text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-full pl-7 pr-3 py-3 border border-blue-200 rounded-control text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
                   />
                 </div>
               </div>
@@ -362,13 +375,13 @@ export default function FuelPage() {
                 <input
                   type="text" inputMode="decimal" placeholder="0.00"
                   value={defTotalOverride} onChange={e => setDefTotalOverride(e.target.value)}
-                  className="w-full pl-7 pr-3 py-3 border border-blue-200 rounded-xl text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="w-full pl-7 pr-3 py-3 border border-blue-200 rounded-control text-lg font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
                 />
               </div>
             </div>
 
             {defTotal !== null && defTotal > 0 && (
-              <div className="flex items-center justify-between bg-blue-100 rounded-xl px-4 py-3">
+              <div className="flex items-center justify-between bg-blue-100 rounded-card px-4 py-3">
                 <span className="text-sm text-blue-700">DEF total</span>
                 <span className="text-xl font-bold text-blue-900">${defTotal.toFixed(2)}</span>
               </div>
@@ -379,17 +392,19 @@ export default function FuelPage() {
 
       {/* ── Grand total ─────────────────────────────────────────────── */}
       {grandTotal !== null && grandTotal > 0 && (
-        <div className="bg-[#1a1a1a] rounded-2xl p-4 flex items-center justify-between">
+        <div className="bg-ink rounded-card p-4 flex items-center justify-between">
           <span className="text-sm text-white/70">Total fuel spend</span>
           <span className="text-2xl font-bold text-white">${grandTotal.toFixed(2)}</span>
         </div>
       )}
 
+      {saveFailed && <p role="alert" className="text-base font-semibold text-alert">This did not save. Check your signal and try again.</p>}
+
       {/* ── Submit ──────────────────────────────────────────────────── */}
       <button
         onClick={handleSubmit}
         disabled={!canSubmit || submitting}
-        className="w-full py-4 bg-[#1a1a1a] text-white text-base font-semibold rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2"
+        className="w-full min-h-12 py-2 bg-ink text-white text-base font-semibold rounded-control disabled:opacity-40 flex items-center justify-center gap-2"
       >
         {submitting
           ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Logging…</>

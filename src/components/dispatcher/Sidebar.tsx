@@ -22,7 +22,7 @@ export function Sidebar() {
 
   const navItems = [
     { href: homeHref, label: t('sidebar.today') },
-    { href: isSolo ? `${base}/loads` : `${base}/dispatch`, label: t('sidebar.jobs') },
+    { href: isSolo ? `${base}/jobs` : `${base}/dispatch`, label: t('sidebar.jobs') },
     { href: `${base}/clients`, label: t('sidebar.customers') },
     { href: `${base}/units`, label: t('sidebar.units') },
     { href: `${base}/invoices`, label: t('sidebar.billing') },
@@ -56,13 +56,13 @@ export function Sidebar() {
       )}
 
       <aside
-        className={`w-[248px] flex-shrink-0 bg-white border-r border-line px-5 py-7 flex flex-col h-dvh fixed left-0 top-0 z-[2000] transition-transform md:visible md:translate-x-0 ${
+        className={`w-[280px] md:w-(--sidebar) flex-shrink-0 bg-white border-r border-line overflow-y-auto pl-[calc(1rem+env(safe-area-inset-left))] pr-4 lg:pl-[calc(1.25rem+env(safe-area-inset-left))] lg:pr-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col h-dvh fixed left-0 top-0 z-[2000] transition-transform md:visible md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full invisible'
         }`}
       >
         <div className="px-2 pb-6 flex items-start justify-between">
           <Link href={homeHref} onClick={() => setOpen(false)}>
-            <Logo className="text-[38px] text-ink" />
+            <Logo className="text-[32px] text-ink" />
             <p className="mt-1.5 text-sm text-muted">{BRAND.tagline}</p>
           </Link>
           <button
@@ -74,7 +74,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 space-y-1 overflow-y-auto">
           {navItems.map(({ href, label }) => {
             const active = href === activeHref
             return (
@@ -83,11 +83,11 @@ export function Sidebar() {
                 href={href}
                 onClick={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-4 min-h-14 rounded-2xl text-lg font-semibold ${
+                className={`flex items-center gap-3 px-3.5 min-h-12 md:min-h-11 rounded-control text-base font-semibold transition-colors ${
                   active ? 'bg-ink text-white' : 'text-ink hover:bg-fill'
                 }`}
               >
-                <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${active ? 'bg-accent' : 'bg-[#BDBDB8]'}`} />
+                <span aria-hidden className={`w-2 h-2 rounded-full ${active ? 'bg-accent' : 'bg-[#BDBDB8]'}`} />
                 {label}
               </Link>
             )

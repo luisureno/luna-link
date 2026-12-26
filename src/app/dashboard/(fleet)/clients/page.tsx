@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { primaryButton } from '@/components/ui/buttons'
+import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { Client } from '@/types'
 import { AppLoader } from '@/components/AppLoader'
@@ -97,7 +98,7 @@ export default function ClientsPage() {
             <button
               onClick={deleteSelected}
               disabled={deleting}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm rounded-control hover:bg-red-700 disabled:opacity-50"
             >
               <Trash2 size={16} /> {deleting ? 'Deleting…' : `Delete ${selectedIds.size}`}
             </button>
@@ -109,9 +110,9 @@ export default function ClientsPage() {
         }
       />
 
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+      <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
         {loading ? (
-          <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded animate-pulse" />)}</div>
+          <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
         ) : clients.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-gray-500 text-sm">No clients yet. Add your first client above.</p>
@@ -119,7 +120,7 @@ export default function ClientsPage() {
         ) : (
           <>
             {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
+            <div className="@3xl:hidden divide-y divide-gray-100">
               {clients.map(client => {
                 const checked = selectedIds.has(client.id)
                 return (
@@ -145,7 +146,7 @@ export default function ClientsPage() {
             </div>
 
             {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden @3xl:block overflow-x-auto">
               <table className="w-full min-w-[600px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -195,43 +196,37 @@ export default function ClientsPage() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-lg w-full sm:max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-base font-medium">Add customer</h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+        <Modal title="Add customer" onClose={() => setShowModal(false)}>
+          <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Company Name <span className="text-red-500">*</span></label>
+              <input {...register('name', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+              {errors.name && <p className="text-xs text-red-600 mt-1">Required</p>}
             </div>
-            <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Company Name <span className="text-red-500">*</span></label>
-                <input {...register('name', { required: true })} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-                {errors.name && <p className="text-xs text-red-600 mt-1">Required</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Name</label>
-                <input {...register('contact_name')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                <input {...register('contact_phone')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" {...register('contact_email')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                <input {...register('address')} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-              </div>
-              <div className="flex gap-3 pt-2 pb-safe">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 border border-gray-300 rounded text-sm font-medium">Cancel</button>
-                <button type="submit" disabled={submitting} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded text-sm font-medium disabled:opacity-50">
-                  {submitting ? 'Saving...' : 'Add customer'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Name</label>
+              <input {...register('contact_name')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <input {...register('contact_phone')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input type="email" {...register('contact_email')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+              <input {...register('address')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            </div>
+            <div className="flex gap-3 pt-2 pb-safe">
+              <button type="button" onClick={() => setShowModal(false)} className="flex-1 min-h-11 py-2 border border-gray-300 rounded-control text-sm font-medium">Cancel</button>
+              <button type="submit" disabled={submitting} className="flex-1 min-h-11 py-2 bg-ink text-white rounded-control text-sm font-medium disabled:opacity-50">
+                {submitting ? 'Saving...' : 'Add customer'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   )

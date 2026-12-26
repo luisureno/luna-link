@@ -1,10 +1,17 @@
-import type { Plan, PlanId, Subscription, BillingStatus } from '@/types'
+import type { AccountType, Plan, PlanId, Subscription, BillingStatus } from '@/types'
 
 export const PLAN_LIMITS: Record<PlanId, { drivers: number | null; trucks: number | null }> = {
   solo:       { drivers: 1,    trucks: 1 },
   starter:    { drivers: 5,    trucks: 5 },
   fleet:      { drivers: 20,   trucks: 20 },
   enterprise: { drivers: null, trucks: null },
+}
+
+/** Solo gets the one-person view; Starter and Fleet get the office view plus drivers. */
+export function accountTypeForPlan(plan: PlanId): AccountType {
+  if (plan === 'solo') return 'solo'
+  if (plan === 'enterprise') return 'enterprise'
+  return 'fleet'
 }
 
 export type LimitResource = 'drivers' | 'trucks'

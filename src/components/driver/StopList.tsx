@@ -4,6 +4,7 @@ import { StopRow } from '@/components/ui/StopRow'
 import { useLanguage } from '@/context/LanguageContext'
 import { formatTime } from '@/lib/format'
 import { byTime, labelStops } from '@/lib/stops'
+import { jobSummary } from '@/lib/jobs'
 import type { AssignmentStatus, Dispatch } from '@/types'
 
 export type DriverStop = Dispatch & {
@@ -28,7 +29,7 @@ export function StopList({ stops }: { stops: DriverStop[] }) {
           key={stop.id}
           href={`/driver/stop/${stop.id}`}
           customer={stop.clients?.name ?? stop.client_name ?? t('stop.customer')}
-          detail={[formatTime(stop.scheduled_time), stop.job_site_address].filter(Boolean).join(' · ')}
+          detail={[formatTime(stop.scheduled_time), jobSummary(stop, t), stop.job_site_address].filter(Boolean).join(' · ')}
           state={state}
         />
       ))}

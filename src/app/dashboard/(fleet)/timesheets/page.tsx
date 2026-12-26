@@ -147,27 +147,27 @@ export default function TimesheetsPage() {
     return (
       <div className="px-4 pb-4 pt-2 bg-gray-50 border-t border-gray-100 space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="bg-white rounded-lg p-3 border border-gray-200">
+          <div className="bg-white rounded-control p-3 border border-gray-200">
             <p className="text-xs text-gray-500 mb-1">Arrived</p>
             <p className="text-sm font-semibold">{fmtTime(sheet.arrived_at)}</p>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-gray-200">
+          <div className="bg-white rounded-control p-3 border border-gray-200">
             <p className="text-xs text-gray-500 mb-1">Departed</p>
             <p className="text-sm font-semibold">{fmtTime(sheet.departed_at)}</p>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-gray-200">
+          <div className="bg-white rounded-control p-3 border border-gray-200">
             <p className="text-xs text-gray-500 mb-1">Hours worked</p>
             <p className="text-sm font-semibold">{fmt(sheet.hours_worked)}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+          <div className="bg-blue-50 rounded-control p-3 border border-blue-100">
             <p className="text-xs text-blue-600 mb-1">Client charge</p>
             <p className="text-base font-bold text-blue-900">{fmtMoney(sheet.client_charge_total)}</p>
             {sheet.client_rate_per_hour && <p className="text-xs text-blue-500">${sheet.client_rate_per_hour}/hr</p>}
           </div>
-          <div className="bg-green-50 rounded-lg p-3 border border-green-100">
+          <div className="bg-green-50 rounded-control p-3 border border-green-100">
             <p className="text-xs text-green-600 mb-1">Driver pay</p>
             <p className="text-base font-bold text-green-900">{fmtMoney(sheet.driver_pay_total)}</p>
             {sheet.driver_hourly_rate && <p className="text-xs text-green-500">${sheet.driver_hourly_rate}/hr</p>}
@@ -175,7 +175,7 @@ export default function TimesheetsPage() {
         </div>
 
         {isAdjusted && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+          <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
             Hours adjusted to {sheet.dispatcher_adjusted_hours}h — {sheet.dispatcher_adjustment_reason || 'no reason given'}
           </div>
         )}
@@ -189,7 +189,7 @@ export default function TimesheetsPage() {
         />
 
         {/* Adjust hours */}
-        <div className="bg-white rounded-lg p-3 border border-gray-200 space-y-3">
+        <div className="bg-white rounded-control p-3 border border-gray-200 space-y-3">
           <p className="text-xs font-semibold text-gray-700">Dispatcher Hour Adjustment</p>
           <div className="flex gap-2">
             <div className="flex-1 space-y-1">
@@ -201,7 +201,7 @@ export default function TimesheetsPage() {
                 value={adj.hours}
                 onChange={e => setAdjusting(prev => ({ ...prev, [sheet.id]: { ...prev[sheet.id], hours: e.target.value } }))}
                 placeholder={sheet.hours_worked?.toString() ?? '0'}
-                className="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
+                className="w-full border border-gray-200 rounded-control px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
               />
             </div>
           </div>
@@ -212,13 +212,13 @@ export default function TimesheetsPage() {
               value={adj.reason}
               onChange={e => setAdjusting(prev => ({ ...prev, [sheet.id]: { ...prev[sheet.id], reason: e.target.value } }))}
               placeholder="e.g. confirmed early departure with client"
-              className="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full border border-gray-200 rounded-control px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
           <button
             onClick={() => saveAdjustment(sheet.id)}
             disabled={adj.saving}
-            className="w-full py-2 bg-[#1a1a1a] text-white text-sm rounded hover:bg-gray-800 disabled:opacity-40 flex items-center justify-center gap-2"
+            className="w-full py-2 bg-ink text-white text-sm rounded-control hover:bg-gray-800 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {adj.saving ? <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Save Adjustment'}
           </button>
@@ -240,11 +240,11 @@ export default function TimesheetsPage() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
           <span className="text-sm text-gray-500">to</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
         </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded text-sm bg-white focus:outline-none">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-control text-sm bg-white focus:outline-none">
           <option value="all">All Statuses</option>
           <option value="submitted">Submitted</option>
           <option value="confirmed">Confirmed</option>
@@ -253,9 +253,9 @@ export default function TimesheetsPage() {
         </select>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+      <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
         {loading ? (
-          <div className="p-4 space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded animate-pulse" />)}</div>
+          <div className="p-4 space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
         ) : sheets.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-gray-500 text-sm">No timesheets found for the selected filters.</p>
@@ -263,7 +263,7 @@ export default function TimesheetsPage() {
         ) : (
           <>
             {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
+            <div className="@3xl:hidden divide-y divide-gray-100">
               {sheets.map(sheet => (
                 <div key={sheet.id}>
                   <div className="p-4">
@@ -275,18 +275,18 @@ export default function TimesheetsPage() {
                           {fmt(sheet.dispatcher_adjusted_hours ?? sheet.hours_worked)} · {fmtMoney(sheet.client_charge_total)}
                         </p>
                         {sheet.dispatcher_adjusted_hours != null && (
-                          <span className="inline-block mt-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">Adjusted</span>
+                          <span className="inline-block mt-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-full">Adjusted</span>
                         )}
                       </div>
                       <div className="flex flex-col items-end gap-2 flex-shrink-0">
                         <StatusBadge status={sheet.status} />
                         <div className="flex gap-1">
                           {sheet.status === 'submitted' && (
-                            <button onClick={() => confirmSheet(sheet.id)} className="text-xs px-2.5 py-1.5 bg-[#1a1a1a] text-white rounded hover:bg-gray-800">
+                            <button onClick={() => confirmSheet(sheet.id)} className="text-xs px-2.5 py-1.5 bg-ink text-white rounded-control hover:bg-gray-800">
                               Confirm
                             </button>
                           )}
-                          <button onClick={() => toggleExpand(sheet.id)} className="text-xs px-2.5 py-1.5 border border-gray-200 rounded text-gray-600 hover:bg-gray-50 flex items-center gap-1">
+                          <button onClick={() => toggleExpand(sheet.id)} className="text-xs px-2.5 py-1.5 border border-gray-200 rounded-control text-gray-600 hover:bg-gray-50 flex items-center gap-1">
                             {expanded === sheet.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                           </button>
                         </div>
@@ -299,7 +299,7 @@ export default function TimesheetsPage() {
             </div>
 
             {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden @3xl:block overflow-x-auto">
               <table className="w-full min-w-[760px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -331,9 +331,9 @@ export default function TimesheetsPage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
                             {sheet.status === 'submitted' && (
-                              <button onClick={() => confirmSheet(sheet.id)} className="text-xs px-2 py-1 bg-[#1a1a1a] text-white rounded hover:bg-gray-800">Confirm</button>
+                              <button onClick={() => confirmSheet(sheet.id)} className="text-xs px-2 py-1 bg-ink text-white rounded-control hover:bg-gray-800">Confirm</button>
                             )}
-                            <button onClick={() => toggleExpand(sheet.id)} className="text-xs px-2 py-1 border border-gray-200 rounded text-gray-600 hover:bg-gray-50 flex items-center gap-1">
+                            <button onClick={() => toggleExpand(sheet.id)} className="text-xs px-2 py-1 border border-gray-200 rounded-control text-gray-600 hover:bg-gray-50 flex items-center gap-1">
                               {expanded === sheet.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                               Hours
                             </button>

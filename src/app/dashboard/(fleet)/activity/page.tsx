@@ -30,8 +30,8 @@ interface MetricCardProps {
 
 function MetricCard({ label, value, icon }: MetricCardProps) {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-5 flex items-center gap-4">
-      <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">
+    <div className="bg-white border border-gray-200 rounded-card p-5 flex items-center gap-4">
+      <div className="w-10 h-10 rounded-control bg-gray-100 flex items-center justify-center text-gray-600">
         {icon}
       </div>
       <div>
@@ -174,7 +174,7 @@ export default function DriverActivityPage() {
 
       {/* Owner/Dispatcher Driver Mode */}
       {profile?.truck_number && (profile.role === 'owner' || profile.role === 'dispatcher') && (
-        <div className="bg-[#1a1a1a] text-white rounded-lg p-4 mb-6">
+        <div className="bg-ink text-white rounded-card p-4 mb-6">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Truck size={16} className="text-white/60" />
@@ -182,15 +182,15 @@ export default function DriverActivityPage() {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Link href="/driver/ticket" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-lg p-3 transition-colors">
+            <Link href="/driver/ticket" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-control p-3 transition-colors">
               <PlusCircle size={18} />
               <span className="text-xs font-medium">{t('dash.submitTicket')}</span>
             </Link>
-            <Link href="/driver/fuel" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-lg p-3 transition-colors">
+            <Link href="/driver/fuel" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-control p-3 transition-colors">
               <Fuel size={18} />
               <span className="text-xs font-medium">{t('dash.logFuel')}</span>
             </Link>
-            <Link href="/driver/inspection" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-lg p-3 transition-colors">
+            <Link href="/driver/inspection" className="flex flex-col items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-control p-3 transition-colors">
               <ShieldCheck size={18} />
               <span className="text-xs font-medium">{t('dash.preTrip')}</span>
             </Link>
@@ -200,7 +200,7 @@ export default function DriverActivityPage() {
 
       {/* Failed Inspection Alert */}
       {failedInspections.length > 0 && (
-        <div className="bg-red-50 border border-red-300 rounded-lg p-4 mb-6">
+        <div className="bg-red-50 border border-red-300 rounded-card p-4 mb-6">
           <p className="text-sm font-semibold text-red-800 mb-1">⚠️ Pre-Trip Issues Reported — {failedInspections.length} driver{failedInspections.length > 1 ? 's' : ''}</p>
           <div className="space-y-2">
             {failedInspections.map(i => (
@@ -210,7 +210,7 @@ export default function DriverActivityPage() {
                 </p>
                 {(i as any).pdf_url && (
                   <a href={(i as any).pdf_url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 hover:bg-red-200 px-2 py-1 rounded shrink-0">
+                    className="flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 hover:bg-red-200 px-2 py-1 rounded-control shrink-0">
                     <FileText size={11} /> PDF
                   </a>
                 )}
@@ -230,7 +230,7 @@ export default function DriverActivityPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Driver Activity */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
+        <div className="bg-white border border-gray-200 rounded-card p-5">
           <h2 className="text-base font-medium text-gray-900 mb-4">{t('dash.driverActivity')}</h2>
           {loading ? (
             <>{[...Array(4)].map((_, i) => <SkeletonRow key={i} />)}</>
@@ -267,7 +267,7 @@ export default function DriverActivityPage() {
         </div>
 
         {/* Recent Tickets */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
+        <div className="bg-white border border-gray-200 rounded-card p-5">
           <h2 className="text-base font-medium text-gray-900 mb-4">{t('dash.recentTickets')}</h2>
           {loading ? (
             <>{[...Array(4)].map((_, i) => <SkeletonRow key={i} />)}</>
@@ -287,7 +287,7 @@ export default function DriverActivityPage() {
                   {ticket.status === 'submitted' && (
                     <button
                       onClick={() => confirmTicket(ticket.id)}
-                      className="text-xs px-2 py-1 bg-[#1a1a1a] text-white rounded hover:bg-gray-800"
+                      className="text-xs px-2 py-1 bg-ink text-white rounded-control hover:bg-gray-800"
                     >
                       {t('dash.confirm')}
                     </button>

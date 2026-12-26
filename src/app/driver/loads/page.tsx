@@ -117,7 +117,7 @@ export default function MyLoadsPage() {
               const fields = editData[ticket.id] ?? {}
 
               return (
-                <div key={ticket.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div key={ticket.id} className="bg-white border border-gray-200 rounded-card overflow-hidden">
                   <button
                     onClick={() => {
                       if (!isOpen) initEdit(ticket)
@@ -142,7 +142,7 @@ export default function MyLoadsPage() {
                       {photoUrl && (
                         <button
                           onClick={() => setLightbox(photoUrl)}
-                          className="block w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+                          className="block w-full rounded-control overflow-hidden border border-gray-200 bg-gray-50"
                         >
                           <img src={photoUrl} alt="Scanned ticket" className="w-full object-contain max-h-48" />
                           <p className="text-xs text-center text-gray-400 py-1">Tap to view full screen</p>
@@ -150,7 +150,7 @@ export default function MyLoadsPage() {
                       )}
                       <div className="grid grid-cols-2 gap-2">
                         {Object.entries(fields).map(([key, value]) => (
-                          <div key={key} className="bg-white border border-gray-200 rounded-lg px-3 py-2">
+                          <div key={key} className="bg-white border border-gray-200 rounded-control px-3 py-2">
                             <p className="text-[10px] text-gray-400 mb-0.5">{FIELD_LABELS[key] ?? key.replace(/_/g, ' ')}</p>
                             <input
                               value={key === 'ticket_date' ? formatDate(value) : value}
@@ -163,7 +163,7 @@ export default function MyLoadsPage() {
                       <button
                         onClick={() => saveTicket(ticket.id)}
                         disabled={saving[ticket.id]}
-                        className="w-full py-2.5 bg-[#1a1a1a] text-white rounded-xl text-sm font-semibold disabled:opacity-60"
+                        className="w-full min-h-12 py-2 bg-ink text-white rounded-control text-sm font-semibold disabled:opacity-60"
                       >
                         {saving[ticket.id] ? 'Saving…' : 'Save Changes'}
                       </button>

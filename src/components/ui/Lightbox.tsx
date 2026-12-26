@@ -29,7 +29,7 @@ export function Lightbox({ src, onClose }: { src: string | null; onClose: () => 
       <img
         src={src}
         alt=""
-        className="max-w-full max-h-full object-contain rounded"
+        className="max-w-full max-h-full object-contain rounded-control"
         onClick={e => e.stopPropagation()}
       />
     </div>

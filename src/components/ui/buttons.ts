@@ -1,6 +1,8 @@
-/** Big button styles. One primary (black) button per screen; the rest are outlines. */
-const base = 'inline-flex items-center justify-center gap-3 min-h-14 px-7 rounded-[18px] border-2 border-ink text-lg font-bold disabled:opacity-60'
+/** Button styles. One primary (black) button per screen; the rest are outlines. 44px tall, so they stay easy to tap. */
+const base = 'inline-flex items-center justify-center gap-2 rounded-control border font-semibold transition-colors disabled:opacity-60'
+const outline = 'border-[#D0D0CB] bg-white text-ink hover:bg-fill'
 
-export const primaryButton = `${base} bg-ink text-white`
-export const outlineButton = `${base} bg-white text-ink`
-export const smallButton = 'inline-flex items-center justify-center min-h-11 px-5 rounded-[14px] border-2 border-ink bg-white text-base font-bold text-ink'
+export const primaryButton = `${base} min-h-11 px-5 text-base border-ink bg-ink text-white hover:bg-[#333333]`
+export const outlineButton = `${base} min-h-11 px-5 text-base ${outline}`
+/** For lists. Slimmer with a mouse, full height on touch screens. */
+export const smallButton = `${base} min-h-9 pointer-coarse:min-h-11 px-4 text-[15px] ${outline}`

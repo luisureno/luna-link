@@ -1,5 +1,6 @@
 'use client'
 
+import { FREE_FOR_NOW } from '@/lib/brand'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { User, DollarSign, Building2, Sparkles, ArrowUpRight, Check, Copy, Globe } from 'lucide-react'
@@ -9,6 +10,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { daysLeftInTrial } from '@/lib/plan-limits'
 import type { Company, Plan } from '@/types'
 import { AppLoader } from '@/components/AppLoader'
+import { CheckListCard } from '@/components/trucks/CheckListCard'
 
 export default function SoloSettingsPage() {
   const { profile, signOut } = useAuth()
@@ -173,7 +175,7 @@ export default function SoloSettingsPage() {
     }
   }
 
-  const daysLeft = daysLeftInTrial(company?.trial_ends_at ?? null)
+  const daysLeft = FREE_FOR_NOW ? null : daysLeftInTrial(company?.trial_ends_at ?? null)
   const onTrial = company?.billing_status === 'trialing'
 
   if (loading || !profile) return <AppLoader />
@@ -183,20 +185,20 @@ export default function SoloSettingsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
         {statusMsg && (
-          <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded">
+          <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded-full">
             {statusMsg}
           </span>
         )}
       </div>
 
       {/* Plan / billing summary */}
-      <div className="bg-white border border-gray-200 rounded-lg p-5">
+      <div className="bg-white border border-gray-200 rounded-card p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Plan</p>
             <p className="text-lg font-semibold text-gray-900 mt-1">{plan?.name ?? '—'}</p>
             {onTrial && daysLeft !== null && (
-              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#1a1a1a] text-white px-2.5 py-1 text-xs font-medium">
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ink text-white px-2.5 py-1 text-xs font-medium">
                 <Sparkles size={11} />
                 {daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left in trial` : 'Trial ended'}
               </div>
@@ -220,8 +222,10 @@ export default function SoloSettingsPage() {
         </p>
       </div>
 
+      <CheckListCard />
+
       {/* Profile */}
-      <form onSubmit={saveProfile} className="bg-white border border-gray-200 rounded-lg p-5 space-y-3">
+      <form onSubmit={saveProfile} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2 mb-1">
           <User size={14} className="text-gray-700" />
           <h2 className="text-sm font-semibold text-gray-900">Your profile</h2>
@@ -232,7 +236,7 @@ export default function SoloSettingsPage() {
           <input
             value={fullName}
             onChange={e => setFullName(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
 
@@ -243,7 +247,7 @@ export default function SoloSettingsPage() {
               type="tel"
               value={phone}
               onChange={e => setPhone(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
           <div>
@@ -252,7 +256,7 @@ export default function SoloSettingsPage() {
               value={truckNumber}
               onChange={e => setTruckNumber(e.target.value)}
               placeholder="e.g. T-101"
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
         </div>
@@ -261,7 +265,7 @@ export default function SoloSettingsPage() {
           <button
             type="submit"
             disabled={savingProfile}
-            className="px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
           >
             {savingProfile ? 'Saving…' : 'Save profile'}
           </button>
@@ -269,7 +273,7 @@ export default function SoloSettingsPage() {
       </form>
 
       {/* Pay rate */}
-      <form onSubmit={savePay} className="bg-white border border-gray-200 rounded-lg p-5 space-y-3">
+      <form onSubmit={savePay} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2 mb-1">
           <DollarSign size={14} className="text-gray-700" />
           <h2 className="text-sm font-semibold text-gray-900">How you pay yourself</h2>
@@ -282,7 +286,7 @@ export default function SoloSettingsPage() {
             <select
               value={payType}
               onChange={e => setPayType(e.target.value as 'per_load' | 'hourly' | '')}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             >
               <option value="">Not set</option>
               <option value="per_load">Per load</option>
@@ -299,7 +303,7 @@ export default function SoloSettingsPage() {
               min="0"
               value={payRate}
               onChange={e => setPayRate(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
         </div>
@@ -308,7 +312,7 @@ export default function SoloSettingsPage() {
           <button
             type="submit"
             disabled={savingPay}
-            className="px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
           >
             {savingPay ? 'Saving…' : 'Save pay rate'}
           </button>
@@ -316,7 +320,7 @@ export default function SoloSettingsPage() {
       </form>
 
       {/* Company */}
-      <form onSubmit={saveCompany} className="bg-white border border-gray-200 rounded-lg p-5 space-y-3">
+      <form onSubmit={saveCompany} className="bg-white border border-gray-200 rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2 mb-1">
           <Building2 size={14} className="text-gray-700" />
           <h2 className="text-sm font-semibold text-gray-900">Company info</h2>
@@ -327,7 +331,7 @@ export default function SoloSettingsPage() {
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-2">Business Logo</label>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-16 h-16 rounded-control border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
               {logoUrl
                 ? <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
                 : <span className="text-[10px] text-gray-400 text-center px-1">No logo</span>
@@ -335,7 +339,7 @@ export default function SoloSettingsPage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <label className={`inline-block px-3 py-1.5 text-xs font-medium border border-gray-300 rounded cursor-pointer hover:bg-gray-50 ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
+                <label className={`inline-block px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-control cursor-pointer hover:bg-gray-50 ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
                   {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace' : 'Upload Logo'}
                   <input
                     type="file"
@@ -349,7 +353,7 @@ export default function SoloSettingsPage() {
                   <button
                     type="button"
                     onClick={removeLogo}
-                    className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded hover:bg-red-50"
+                    className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-control hover:bg-red-50"
                   >
                     Remove
                   </button>
@@ -365,7 +369,7 @@ export default function SoloSettingsPage() {
           <input
             value={companyName}
             onChange={e => setCompanyName(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
@@ -373,7 +377,7 @@ export default function SoloSettingsPage() {
           <input
             value={companyAddress}
             onChange={e => setCompanyAddress(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
@@ -382,7 +386,7 @@ export default function SoloSettingsPage() {
             type="tel"
             value={companyPhone}
             onChange={e => setCompanyPhone(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+            className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
         </div>
 
@@ -390,7 +394,7 @@ export default function SoloSettingsPage() {
           <button
             type="submit"
             disabled={savingCompany}
-            className="px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
           >
             {savingCompany ? 'Saving…' : 'Save company info'}
           </button>
@@ -398,7 +402,7 @@ export default function SoloSettingsPage() {
       </form>
 
       {/* Hiring help */}
-      <div className="bg-white border border-gray-200 rounded-lg p-5">
+      <div className="bg-white border border-gray-200 rounded-card p-5">
         <p className="text-sm font-semibold text-gray-900">Hiring help?</p>
         <p className="text-xs text-gray-500 mt-1">
           Adding a second driver requires upgrading to Starter.{' '}
@@ -410,7 +414,7 @@ export default function SoloSettingsPage() {
         <button
           onClick={handleCopyInvite}
           disabled={plan?.id === 'solo'}
-          className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded-control text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {copied ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
           {copied ? 'Copied' : 'Copy driver invite link'}
@@ -418,7 +422,7 @@ export default function SoloSettingsPage() {
       </div>
 
       {/* Language */}
-      <div className="bg-white border border-gray-200 rounded-lg p-5">
+      <div className="bg-white border border-gray-200 rounded-card p-5">
         <div className="flex items-center gap-2 mb-3">
           <Globe size={16} className="text-gray-500" />
           <h2 className="text-sm font-semibold text-gray-900">Language</h2>
@@ -427,13 +431,13 @@ export default function SoloSettingsPage() {
         <div className="flex gap-2">
           <button
             onClick={() => setLang('en')}
-            className={`flex-1 py-2 rounded border text-sm font-medium transition-colors ${lang === 'en' ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`flex-1 py-2 rounded-control border text-sm font-medium transition-colors ${lang === 'en' ? 'bg-ink text-white border-ink' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             English
           </button>
           <button
             onClick={() => setLang('es')}
-            className={`flex-1 py-2 rounded border text-sm font-medium transition-colors ${lang === 'es' ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`flex-1 py-2 rounded-control border text-sm font-medium transition-colors ${lang === 'es' ? 'bg-ink text-white border-ink' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             Español
           </button>
@@ -443,7 +447,7 @@ export default function SoloSettingsPage() {
       {/* Sign out */}
       <button
         onClick={handleSignOut}
-        className="w-full py-3 border border-gray-300 rounded text-sm font-medium text-red-600 bg-white hover:bg-red-50"
+        className="w-full min-h-11 py-2 border border-gray-300 rounded-control text-sm font-medium text-red-600 bg-white hover:bg-red-50"
       >
         Sign out
       </button>

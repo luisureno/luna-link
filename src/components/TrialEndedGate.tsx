@@ -53,8 +53,8 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
   const canceled = company?.billing_status === 'canceled'
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 md:p-8">
+    <div className="fixed inset-0 z-[3000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-sheet shadow-2xl max-w-md w-full p-6 md:p-8">
         <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-5">
           <Lock className="text-red-600" size={26} />
         </div>
@@ -71,7 +71,7 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
         <div className="mt-6 space-y-2">
           <Link
             href={billingHref}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#1a1a1a] text-white rounded font-medium hover:bg-gray-800"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-ink text-white rounded-control font-medium hover:bg-gray-800"
           >
             {canceled ? 'Reactivate plan' : 'Add billing info'}
             <ArrowRight size={14} />
@@ -79,7 +79,7 @@ export function TrialEndedGate({ billingHref, allowPathnames = [] }: Props) {
           {OPEN_TO_PUBLIC && (
             <Link
               href="/#pricing"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-control text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               See pricing
             </Link>

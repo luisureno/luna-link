@@ -20,7 +20,7 @@ export function BottomNav() {
   ]
 
   return (
-    <nav className={`fixed bottom-0 right-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)] z-[1500] ${isSolo ? 'left-0 md:left-[248px]' : 'left-0'}`}>
+    <nav className={`fixed bottom-0 right-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)] z-[1500] ${isSolo ? 'left-0 md:left-(--sidebar)' : 'left-0'}`}>
       <div className="flex">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = href === '/driver' ? pathname === href : pathname.startsWith(href)

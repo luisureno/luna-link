@@ -63,9 +63,9 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex h-full min-h-screen">
         <Sidebar />
-        <main className="flex-1 min-w-0 md:ml-[248px] min-h-screen bg-page pt-[72px] md:pt-0 pb-28 md:pb-6">
+        <main className="flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 pb-28 md:pb-6">
           <DemoBanner />
-          {children}
+          <div className="mx-auto w-full max-w-2xl">{children}</div>
         </main>
         <BottomNav />
       </div>
@@ -81,7 +81,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
               <Logo className="text-[28px] text-ink" />
             </Link>
           {profile?.role !== 'driver' && (
-            <Link href="/dashboard" className="text-xs text-muted border border-line rounded px-2 py-1">
+            <Link href="/dashboard" className="text-xs text-muted border border-line rounded-control px-2 py-1">
               {t('layout.dashboard')}
             </Link>
           )}
@@ -112,7 +112,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-11 z-20 bg-white rounded-lg shadow-lg border border-gray-200 w-44 overflow-hidden">
+                <div className="absolute right-0 top-11 z-20 bg-white rounded-control shadow-lg border border-gray-200 w-44 overflow-hidden">
                   <button
                     onClick={() => { setMenuOpen(false); fileRef.current?.click() }}
                     className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -135,7 +135,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
-      <main className="flex-1 pb-28">
+      <main className="mx-auto w-full max-w-2xl flex-1 pb-28">
         {children}
       </main>
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionBar } from '@/components/driver/ActionBar'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Camera, FileText, PenLine, CheckCircle, ArrowLeftRight } from 'lucide-react'
@@ -416,8 +417,8 @@ export default function TicketPage() {
           <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">{pendingCount} ticket{pendingCount > 1 ? 's' : ''} pending sync</p>
         )}
         <div className="flex gap-3 mt-8 w-full max-w-xs">
-          <button onClick={resetForAnother} className="flex-1 py-3 border border-gray-300 rounded-lg text-sm font-medium">Submit Another</button>
-          <button onClick={() => router.push(dispatchIdParam ? `/driver/stop/${dispatchIdParam}` : homePath)} className="flex-1 py-3 bg-[#1a1a1a] text-white rounded-lg text-sm font-medium">{dispatchIdParam ? 'Back to the stop' : 'Back to Today'}</button>
+          <button onClick={resetForAnother} className="flex-1 min-h-12 py-2 border border-gray-300 rounded-control text-sm font-medium">Submit Another</button>
+          <button onClick={() => router.push(dispatchIdParam ? `/driver/stop/${dispatchIdParam}` : homePath)} className="flex-1 min-h-12 py-2 bg-ink text-white rounded-control text-sm font-medium">{dispatchIdParam ? 'Back to the stop' : 'Back to Today'}</button>
         </div>
       </div>
     )
@@ -435,7 +436,7 @@ export default function TicketPage() {
         </p>
         <div className="space-y-2">
           {dispatches.map(d => (
-            <button key={d.id} onClick={() => selectDispatch(d)} className="w-full text-left bg-white border border-gray-200 rounded-xl p-4 hover:border-gray-400 active:bg-gray-50">
+            <button key={d.id} onClick={() => selectDispatch(d)} className="w-full text-left bg-white border border-gray-200 rounded-card p-4 hover:border-gray-400 active:bg-gray-50">
               <p className="text-sm font-medium text-gray-900">{d.title}</p>
               {d.clients && <p className="text-xs text-gray-500 mt-0.5">{d.clients.name}</p>}
               {d.billing_config && (
@@ -448,7 +449,7 @@ export default function TicketPage() {
           ))}
           <button
             onClick={() => { setSelectedDispatch({ id: '__no_dispatch__' } as any); setEntryPath(null) }}
-            className="w-full text-left bg-white border border-dashed border-gray-300 rounded-xl p-4 hover:border-gray-500 active:bg-gray-50"
+            className="w-full text-left bg-white border border-dashed border-gray-300 rounded-card p-4 hover:border-gray-500 active:bg-gray-50"
           >
             <p className="text-sm font-medium text-gray-700">Submit without dispatch</p>
             <p className="text-xs text-gray-400 mt-0.5">No billing config — dispatcher will review</p>
@@ -487,9 +488,9 @@ export default function TicketPage() {
                   setEntryPath(path)
                   if (path !== 'manual') setShowScanner(true)
                 }}
-                className="w-full flex items-center gap-4 bg-white border border-gray-200 rounded-xl p-4 hover:border-gray-400 active:bg-gray-50 text-left"
+                className="w-full flex items-center gap-4 bg-white border border-gray-200 rounded-card p-4 hover:border-gray-400 active:bg-gray-50 text-left"
               >
-                <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0">
+                <div className="w-11 h-11 rounded-card bg-gray-100 flex items-center justify-center flex-shrink-0">
                   <Icon size={20} className="text-gray-600" />
                 </div>
                 <div>
@@ -526,14 +527,14 @@ export default function TicketPage() {
             onCancel={() => setShowScanner(false)}
           />
         )}
-        <div className="p-4 pb-36 md:pb-24">
+        <div className="p-4">
           <h1 className="text-lg font-semibold text-gray-900 mb-0.5">Review Scan</h1>
           <p className="text-xs text-gray-500 mb-4">Everything found on the invoice. Edit any field, then confirm.</p>
 
           {/* Document digital copy */}
           {photoPreview && (
             <div className="mb-5 flex justify-center">
-              <div className="relative w-full max-w-sm shadow-2xl rounded-lg overflow-hidden bg-white border border-gray-200">
+              <div className="relative w-full max-w-sm shadow-2xl rounded-sheet overflow-hidden bg-white border border-gray-200">
                 <img
                   src={photoPreview}
                   alt="Scanned document"
@@ -550,7 +551,7 @@ export default function TicketPage() {
           )}
 
           {/* Quarry tag — always present, separate from invoice tag */}
-          <div className="bg-white border-2 border-blue-200 rounded-xl px-4 py-3 mb-2">
+          <div className="bg-white border-2 border-blue-200 rounded-card px-4 py-3 mb-2">
             <label className="block text-xs font-medium text-blue-600 mb-1">Quarry Tag Number</label>
             <input
               type="text"
@@ -563,7 +564,7 @@ export default function TicketPage() {
           </div>
 
           {visibleFields.length === 0 ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800 mb-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-card p-4 text-sm text-amber-800 mb-4">
               No fields could be read. Try a clearer photo with better lighting.
             </div>
           ) : (
@@ -574,7 +575,7 @@ export default function TicketPage() {
                   if (key === 'origin') {
                     const hasDestination = scanReview['destination'] !== undefined && scanReview['destination'] !== ''
                     return (
-                      <div key="haul-route" className="bg-white border border-gray-200 rounded-xl px-4 py-3 space-y-3">
+                      <div key="haul-route" className="bg-white border border-gray-200 rounded-card px-4 py-3 space-y-3">
                         <div>
                           <label className="block text-xs font-medium text-gray-500 mb-1">Origin / Pickup</label>
                           <input
@@ -591,7 +592,7 @@ export default function TicketPage() {
                               <button
                                 type="button"
                                 onClick={() => setScanReview(r => ({ ...r!, origin: r!['destination'], destination: r!['origin'] }))}
-                                className="flex items-center gap-1.5 px-3 py-1 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50"
+                                className="flex items-center gap-1.5 px-3 py-1 border border-gray-200 rounded-control text-xs font-medium text-gray-600 hover:bg-gray-50"
                               >
                                 <ArrowLeftRight size={12} /> Swap
                               </button>
@@ -612,7 +613,7 @@ export default function TicketPage() {
                     )
                   }
                   return (
-                    <div key={key} className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+                    <div key={key} className="bg-white border border-gray-200 rounded-card px-4 py-3">
                       <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
                       <input
                         type="text"
@@ -626,21 +627,21 @@ export default function TicketPage() {
             </div>
           )}
 
-          <div className="fixed bottom-14 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 flex gap-3 md:bottom-0">
+          <ActionBar>
             <button
               onClick={() => { setScanReview(null); setPhotoFile(null); setPhotoPreview(null); setShowScanner(true) }}
-              className="px-4 py-3 border border-gray-300 rounded-xl text-sm font-medium text-gray-700"
+              className="px-4 min-h-12 py-2 border border-gray-300 rounded-control text-sm font-medium text-gray-700"
             >
               Retake
             </button>
             <button
               onClick={confirmReview}
-              className="flex-1 py-3 bg-[#1a1a1a] text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+              className="flex-1 min-h-12 py-2 bg-ink text-white rounded-control text-sm font-semibold flex items-center justify-center gap-2"
             >
               <CheckCircle size={16} />
               Confirm & Fill Form
             </button>
-          </div>
+          </ActionBar>
         </div>
       </>
     )
@@ -651,7 +652,7 @@ export default function TicketPage() {
   const billing = calcBilling()
 
   return (
-    <div className="p-4 pb-36 md:pb-24">
+    <div className="p-4">
       <div className="flex items-center gap-2 mb-4">
         <button
           onClick={() => { setEntryPath(null); setPhotoFile(null); setPhotoPreview(null) }}
@@ -664,8 +665,8 @@ export default function TicketPage() {
 
       {/* Photo thumbnail */}
       {photoPreview && (
-        <div className="bg-white border border-gray-200 rounded-xl p-3 mb-4 flex items-center gap-3">
-          <img src={photoPreview} alt="Scanned" className="w-14 h-14 object-cover rounded-lg border border-gray-200" />
+        <div className="bg-white border border-gray-200 rounded-card p-3 mb-4 flex items-center gap-3">
+          <img src={photoPreview} alt="Scanned" className="w-14 h-14 object-cover rounded-control border border-gray-200" />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-gray-900">Photo attached</p>
             <p className="text-xs text-gray-500 truncate">{photoFile?.name}</p>
@@ -684,7 +685,7 @@ export default function TicketPage() {
 
       {/* Billing context */}
       {cfg && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-4 text-xs text-gray-600 space-y-0.5">
+        <div className="bg-gray-50 border border-gray-200 rounded-card px-4 py-3 mb-4 text-xs text-gray-600 space-y-0.5">
           <p className="font-medium text-gray-800">{cfg.job_type_name}</p>
           <p>Client rate: <strong>${Number(cfg.client_rate_amount).toFixed(4)} {cfg.client_rate_unit.replace(/_/g, ' ')}</strong></p>
           {cfg.driver_hours_per_load && <p>Driver: <strong>{cfg.driver_hours_per_load} hrs/load</strong>{driverHourlyRate ? ` × $${driverHourlyRate}/hr` : ''}</p>}
@@ -693,37 +694,37 @@ export default function TicketPage() {
 
       <div className="space-y-3">
         {/* Date */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Date</label>
           <input type="date" value={form.ticket_date || today} onChange={e => setField('ticket_date', e.target.value)} className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Tag */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Tag / Ticket Number</label>
           <input type="text" inputMode="numeric" value={form.tag_number} onChange={e => setField('tag_number', e.target.value)} placeholder="e.g. 4421" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Quarry Tag */}
-        <div className="bg-white border border-blue-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-blue-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-blue-600 mb-1">Quarry Tag Number <span className="text-gray-400 font-normal">(different from invoice tag)</span></label>
           <input type="text" inputMode="numeric" value={form.quarry_tag_number} onChange={e => setField('quarry_tag_number', e.target.value)} placeholder="e.g. 8843" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Client */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Client Name</label>
           <input type="text" value={form.client_name} onChange={e => setField('client_name', e.target.value)} placeholder="e.g. ABC Construction" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Job site */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Job Site / Location</label>
           <input type="text" value={form.job_site} onChange={e => setField('job_site', e.target.value)} placeholder="e.g. North Quarry" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Haul Route */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 space-y-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3 space-y-3">
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Origin / Pickup</label>
             <input type="text" value={form.origin} onChange={e => setField('origin', e.target.value)} placeholder="e.g. Mesa Rock Quarry" className="w-full text-base text-gray-900 outline-none bg-transparent" />
@@ -733,7 +734,7 @@ export default function TicketPage() {
             <button
               type="button"
               onClick={() => setForm(f => ({ ...f, origin: f.destination, destination: f.origin }))}
-              className="flex items-center gap-1.5 px-3 py-1 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50"
+              className="flex items-center gap-1.5 px-3 py-1 border border-gray-200 rounded-control text-xs font-medium text-gray-600 hover:bg-gray-50"
             >
               <ArrowLeftRight size={12} /> Swap
             </button>
@@ -746,14 +747,14 @@ export default function TicketPage() {
         </div>
 
         {/* Material */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Material Type</label>
           <input type="text" value={form.material_type} onChange={e => setField('material_type', e.target.value)} placeholder="e.g. Concrete Sand" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Weight tons */}
         {!cfg && (
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Weight (tons)</label>
             <input type="number" inputMode="decimal" step="0.001" value={form.weight_tons} onChange={e => setField('weight_tons', e.target.value)} placeholder="e.g. 22.8" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
@@ -761,94 +762,94 @@ export default function TicketPage() {
 
         {/* Gross / Tare weights */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Gross Weight (lbs)</label>
             <input type="number" inputMode="numeric" value={form.gross_weight_lbs} onChange={e => setField('gross_weight_lbs', e.target.value)} placeholder="Optional" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Tare Weight (lbs)</label>
             <input type="number" inputMode="numeric" value={form.tare_weight_lbs} onChange={e => setField('tare_weight_lbs', e.target.value)} placeholder="Optional" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
         </div>
 
         {/* Loads count */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Loads Count</label>
           <input type="number" inputMode="numeric" value={form.loads_count} onChange={e => setField('loads_count', e.target.value)} min="1" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Hours */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Hours Worked <span className="text-gray-400">(optional)</span></label>
           <input type="number" inputMode="decimal" step="0.25" value={form.hours_worked} onChange={e => setField('hours_worked', e.target.value)} placeholder="e.g. 8.5" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Truck / Trailer */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Truck #</label>
             <input type="text" value={form.truck_number} onChange={e => setField('truck_number', e.target.value)} placeholder="e.g. T-14" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Trailer #</label>
             <input type="text" value={form.trailer_number} onChange={e => setField('trailer_number', e.target.value)} placeholder="Optional" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
         </div>
 
         {/* Driver name */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Driver Name <span className="text-gray-400">(optional)</span></label>
           <input type="text" value={form.driver_name} onChange={e => setField('driver_name', e.target.value)} placeholder="e.g. John Smith" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* PO */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">PO / Order Number <span className="text-gray-400">(optional)</span></label>
           <input type="text" value={form.po_number} onChange={e => setField('po_number', e.target.value)} placeholder="Optional" className="w-full text-base text-gray-900 outline-none bg-transparent" />
         </div>
 
         {/* Rate / Total */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Rate <span className="text-gray-400">(optional)</span></label>
             <input type="text" value={form.rate_amount} onChange={e => setField('rate_amount', e.target.value)} placeholder="e.g. $12/ton" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+          <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
             <label className="block text-xs font-medium text-gray-500 mb-1">Amount Charged <span className="text-gray-400">(appears on invoice)</span></label>
             <input type="text" inputMode="decimal" value={form.total_amount} onChange={e => setField('total_amount', e.target.value)} placeholder="e.g. 320.00" className="w-full text-base text-gray-900 outline-none bg-transparent" />
           </div>
         </div>
 
         {/* Notes */}
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div className="bg-white border border-gray-200 rounded-card px-4 py-3">
           <label className="block text-xs font-medium text-gray-500 mb-1">Notes <span className="text-gray-400">(optional)</span></label>
           <textarea value={form.notes} onChange={e => setField('notes', e.target.value)} rows={3} placeholder="Any additional notes" className="w-full text-base text-gray-900 outline-none bg-transparent resize-none" />
         </div>
 
         {/* Billing preview */}
         {(billing.client_charge_total || billing.driver_pay_total) && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs space-y-1">
+          <div className="bg-blue-50 border border-blue-200 rounded-card px-4 py-3 text-xs space-y-1">
             {billing.client_charge_total && <p className="text-blue-800">Client charge: <strong>${billing.client_charge_total}</strong></p>}
             {billing.driver_pay_total && <p className="text-blue-700">Driver pay: <strong>${billing.driver_pay_total}</strong></p>}
           </div>
         )}
       </div>
 
-      <div className="fixed bottom-14 left-0 right-0 bg-white border-t border-gray-200 p-4 flex gap-3 md:bottom-0">
+      <ActionBar>
         <button
           onClick={() => { setForm(empty); setPhotoFile(null); setPhotoPreview(null) }}
-          className="px-4 py-3 border border-gray-300 rounded-xl text-sm font-medium text-gray-700"
+          className="px-4 min-h-12 py-2 border border-gray-300 rounded-control text-sm font-medium text-gray-700"
         >
           Clear all
         </button>
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          className="flex-1 py-3 bg-[#16a34a] text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+          className="flex-1 min-h-12 py-2 bg-[#16a34a] text-white rounded-control text-sm font-semibold disabled:opacity-50"
         >
           {submitting ? 'Submitting…' : 'Submit Ticket ✓'}
         </button>
-      </div>
+      </ActionBar>
     </div>
   )
 }

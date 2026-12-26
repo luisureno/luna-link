@@ -4,6 +4,19 @@
   color-scheme: light;
   --background: #ffffff;
   --foreground: #111111;
+  /* Menu width: a little narrower on tablets. Leaves room for the camera notch on phones held sideways. */
+  --sidebar: calc(208px + env(safe-area-inset-left));
+}
+
+@media (width >= 64rem) {
+  :root {
+    --sidebar: calc(248px + env(safe-area-inset-left));
+  }
+}
+
+/* iPhones and iPads zoom the page when a field's text is smaller than 16px */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
 }
 
 /* Boring Software look: black and white, orange as a small accent only (never white text on it). */
@@ -19,6 +32,11 @@
   --color-next-ink: #7A2E0E;
   --color-ok: #157347;
   --color-alert: #B42318;
+
+  /* Corners: use these three, plus rounded-full for status labels and avatars. */
+  --radius-control: 14px; /* buttons, form boxes, menu items, small boxes inside a card */
+  --radius-card: 22px;    /* cards and lists */
+  --radius-sheet: 28px;   /* pop-ups */
 }
 
 @theme inline {

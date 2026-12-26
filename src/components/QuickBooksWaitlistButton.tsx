@@ -51,7 +51,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
       <button
         type="button"
         onClick={openModal}
-        className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 bg-white rounded text-sm font-medium text-gray-700 hover:bg-gray-50 w-full sm:w-auto"
+        className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 bg-white rounded-control text-sm font-medium text-gray-700 hover:bg-gray-50 w-full sm:w-auto"
       >
         <span className="w-5 h-5 rounded bg-[#2ca01c] text-white flex items-center justify-center text-[10px] font-bold">qb</span>
         QuickBooks
@@ -59,11 +59,11 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
 
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[3000] bg-black/50 flex items-center justify-center p-4"
           onClick={() => setOpen(false)}
         >
           <div
-            className="bg-white rounded-lg w-full max-w-md p-6"
+            className="bg-white rounded-sheet w-full max-w-md p-6"
             onClick={e => e.stopPropagation()}
           >
             {success ? (
@@ -77,7 +77,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
                 </p>
                 <button
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800"
+                  className="px-4 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800"
                 >
                   Close
                 </button>
@@ -85,7 +85,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="w-6 h-6 rounded bg-[#2ca01c] text-white flex items-center justify-center text-[11px] font-bold">qb</span>
+                  <span className="w-6 h-6 rounded-control bg-[#2ca01c] text-white flex items-center justify-center text-[11px] font-bold">qb</span>
                   <h3 className="text-lg font-semibold text-gray-900">QuickBooks integration</h3>
                 </div>
                 <p className="text-sm text-gray-600 mb-4">
@@ -93,7 +93,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
                 </p>
 
                 {error && (
-                  <div className="mb-3 px-3 py-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+                  <div className="mb-3 px-3 py-2 bg-red-50 border border-red-200 rounded-control text-sm text-red-700">
                     {error}
                   </div>
                 )}
@@ -107,7 +107,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       placeholder="you@company.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                     />
                   </div>
                   <div>
@@ -116,7 +116,7 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
                       required
                       value={fleetSize}
                       onChange={e => setFleetSize(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                     >
                       <option value="">Select…</option>
                       <option value="1">1 truck (owner-operator)</option>
@@ -131,14 +131,14 @@ export function QuickBooksWaitlistButton({ source = 'invoices_page' }: { source?
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
-                      className="flex-1 py-2 border border-gray-300 rounded text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      className="flex-1 py-2 border border-gray-300 rounded-control text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex-1 py-2 bg-[#1a1a1a] text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+                      className="flex-1 py-2 bg-ink text-white rounded-control text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
                     >
                       {submitting ? 'Joining…' : 'Join waitlist'}
                     </button>

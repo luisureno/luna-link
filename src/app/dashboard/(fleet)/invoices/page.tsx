@@ -161,7 +161,7 @@ export default function InvoicesPage() {
 
       {/* Payment Tracker */}
       {unpaid.length > 0 && (
-        <div className="bg-white border border-gray-200 rounded-lg mb-4 overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-card mb-4 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-gray-900">What clients owe you</p>
@@ -199,7 +199,7 @@ export default function InvoicesPage() {
                   </div>
                   <button
                     onClick={() => markPaid(inv.id)}
-                    className="shrink-0 text-xs px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-gray-800 font-medium"
+                    className="shrink-0 text-xs px-3 py-1.5 bg-green-600 text-white rounded-control hover:bg-gray-800 font-medium"
                   >
                     Paid ✓
                   </button>
@@ -225,9 +225,9 @@ export default function InvoicesPage() {
         ))}
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-lg">
+      <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
         {loading ? (
-          <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded animate-pulse" />)}</div>
+          <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-gray-500 text-sm mb-3">No invoices yet.</p>
@@ -236,7 +236,7 @@ export default function InvoicesPage() {
         ) : (
           <>
             {/* Mobile cards */}
-            <div className="sm:hidden divide-y divide-gray-100">
+            <div className="@3xl:hidden divide-y divide-gray-100">
               {invoices.map(inv => (
                 <div key={inv.id} className="p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -248,39 +248,39 @@ export default function InvoicesPage() {
                     <div className="flex flex-col items-end gap-2 flex-shrink-0">
                       <p className="text-sm font-semibold text-gray-900">{inv.total_amount ? `$${Number(inv.total_amount).toLocaleString()}` : '—'}</p>
                       <StatusBadge status={inv.status} />
-                      <div className="flex gap-1.5 flex-wrap">
-                        <Link href={`/api/invoice/pdf?id=${inv.id}`} target="_blank" className="text-xs px-2.5 py-1.5 border border-gray-200 rounded text-gray-600 hover:bg-gray-50">PDF</Link>
-                        <Link
-                          href={`/api/invoice/excel?id=${inv.id}`}
-                          className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 border border-green-600 text-green-700 rounded hover:bg-green-50"
-                        >
-                          <FileSpreadsheet size={12} /> Excel
-                        </Link>
-                        <button
-                          onClick={() => copyInvoiceLines(inv)}
-                          disabled={copyingId === inv.id}
-                          className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 border border-purple-400 text-purple-700 rounded hover:bg-purple-50 disabled:opacity-50"
-                        >
-                          {copiedId === inv.id ? <><Check size={12} /> Copied</> : copyingId === inv.id ? '…' : <><Copy size={12} /> Copy</>}
-                        </button>
-                        {inv.status === 'sent' && (
-                          <button onClick={() => markPaid(inv.id)} className="text-xs px-2.5 py-1.5 bg-green-600 text-white rounded hover:bg-gray-800">Paid</button>
-                        )}
-                        <button
-                          onClick={() => setConfirmDelete(inv.id)}
-                          className="inline-flex items-center justify-center text-xs px-2.5 py-1.5 border border-red-200 text-red-600 rounded hover:bg-red-50"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
                     </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link href={`/api/invoice/pdf?id=${inv.id}`} target="_blank" className="inline-flex items-center text-xs px-3 min-h-11 py-2 border border-gray-200 rounded-control text-gray-600 hover:bg-gray-50">PDF</Link>
+                    <Link
+                      href={`/api/invoice/excel?id=${inv.id}`}
+                      className="inline-flex items-center gap-1 text-xs px-3 min-h-11 py-2 border border-green-600 text-green-700 rounded-control hover:bg-green-50"
+                    >
+                      <FileSpreadsheet size={12} /> Excel
+                    </Link>
+                    <button
+                      onClick={() => copyInvoiceLines(inv)}
+                      disabled={copyingId === inv.id}
+                      className="inline-flex items-center gap-1 text-xs px-3 min-h-11 py-2 border border-purple-400 text-purple-700 rounded-control hover:bg-purple-50 disabled:opacity-50"
+                    >
+                      {copiedId === inv.id ? <><Check size={12} /> Copied</> : copyingId === inv.id ? '…' : <><Copy size={12} /> Copy</>}
+                    </button>
+                    {inv.status === 'sent' && (
+                      <button onClick={() => markPaid(inv.id)} className="text-xs px-3 min-h-11 py-2 bg-green-600 text-white rounded-control hover:bg-gray-800">Paid</button>
+                    )}
+                    <button
+                      onClick={() => setConfirmDelete(inv.id)}
+                      className="inline-flex items-center justify-center text-xs px-3 min-h-11 py-2 border border-red-200 text-red-600 rounded-control hover:bg-red-50"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Desktop table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden @3xl:block overflow-x-auto">
               <table className="w-full min-w-[640px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -304,22 +304,22 @@ export default function InvoicesPage() {
                       <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
-                          <Link href={`/api/invoice/pdf?id=${inv.id}`} target="_blank" className="text-xs px-2 py-1 border border-gray-200 rounded text-gray-600 hover:bg-gray-50">PDF</Link>
+                          <Link href={`/api/invoice/pdf?id=${inv.id}`} target="_blank" className="text-xs px-2 py-1 border border-gray-200 rounded-control text-gray-600 hover:bg-gray-50">PDF</Link>
                           <Link
                             href={`/api/invoice/excel?id=${inv.id}`}
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 border border-green-600 text-green-700 rounded hover:bg-green-50"
+                            className="inline-flex items-center gap-1 text-xs px-2 py-1 border border-green-600 text-green-700 rounded-control hover:bg-green-50"
                           >
                             <FileSpreadsheet size={11} /> Excel
                           </Link>
                           <button
                             onClick={() => copyInvoiceLines(inv)}
                             disabled={copyingId === inv.id}
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 border border-purple-400 text-purple-700 rounded hover:bg-purple-50 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 text-xs px-2 py-1 border border-purple-400 text-purple-700 rounded-control hover:bg-purple-50 disabled:opacity-50"
                           >
                             {copiedId === inv.id ? <><Check size={11} /> Copied</> : copyingId === inv.id ? '…' : <><Copy size={11} /> Copy</>}
                           </button>
                           {inv.status === 'sent' && (
-                            <button onClick={() => markPaid(inv.id)} className="text-xs px-2 py-1 bg-green-600 text-white rounded hover:bg-gray-800">Mark Paid</button>
+                            <button onClick={() => markPaid(inv.id)} className="text-xs px-2 py-1 bg-green-600 text-white rounded-control hover:bg-gray-800">Mark Paid</button>
                           )}
                           {inv.status === 'draft' && (
                             <button
@@ -327,14 +327,14 @@ export default function InvoicesPage() {
                                 await supabase.from('invoices').update({ status: 'sent' }).eq('id', inv.id)
                                 setInvoices(prev => prev.map(i => i.id === inv.id ? { ...i, status: 'sent' as any } : i))
                               }}
-                              className="text-xs px-2 py-1 bg-[#1a1a1a] text-white rounded hover:bg-gray-800"
+                              className="text-xs px-2 py-1 bg-ink text-white rounded-control hover:bg-gray-800"
                             >
                               Send
                             </button>
                           )}
                           <button
                             onClick={() => setConfirmDelete(inv.id)}
-                            className="inline-flex items-center justify-center text-xs px-2 py-1.5 border border-red-200 text-red-600 rounded hover:bg-red-50"
+                            className="inline-flex items-center justify-center text-xs px-2 py-1.5 border border-red-200 text-red-600 rounded-control hover:bg-red-50"
                           >
                             <Trash2 size={11} />
                           </button>
@@ -352,7 +352,7 @@ export default function InvoicesPage() {
       {/* Delete confirmation modal */}
       {confirmDelete && (
         <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4" onClick={() => setConfirmDelete(null)}>
-          <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-sheet shadow-xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 mb-1">Delete this invoice?</h3>
             <p className="text-sm text-gray-500 mb-5">
               All tickets and timesheets tied to this invoice will be unlocked and can be re-invoiced. This cannot be undone.
@@ -360,14 +360,14 @@ export default function InvoicesPage() {
             <div className="flex gap-3">
               <button
                 onClick={() => setConfirmDelete(null)}
-                className="flex-1 px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="flex-1 px-4 py-2 border border-gray-200 rounded-control text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 Cancel
               </button>
               <button
                 onClick={() => deleteInvoice(confirmDelete)}
                 disabled={deletingId === confirmDelete}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-control text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
               >
                 {deletingId === confirmDelete ? 'Deleting…' : 'Delete'}
               </button>

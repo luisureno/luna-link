@@ -7,17 +7,22 @@ import { useLanguage } from '@/context/LanguageContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { BRAND } from '@/lib/brand'
 
-const row = 'flex w-full items-center justify-between gap-3 min-h-16 px-5 bg-white border border-line rounded-[18px] text-lg font-bold text-ink text-left'
+const row = 'flex w-full items-center justify-between gap-3 min-h-14 px-4 bg-white border border-line rounded-control text-base font-semibold text-ink text-left'
 
 export default function MorePage() {
   const { accountType, signOut } = useAuth()
   const { t } = useLanguage()
 
   const links = accountType === 'solo'
-    ? [{ href: '/dashboard/solo/settings', label: t('nav.settings') }]
+    ? [
+        { href: '/dashboard/solo/trucks', label: t('truck.title') },
+        { href: '/dashboard/solo/loads', label: t('job.loadHistory') },
+        { href: '/dashboard/solo/settings', label: t('nav.settings') },
+      ]
     : [
         { href: '/dashboard/tickets', label: t('sidebar.tickets') },
         { href: '/dashboard/drivers', label: t('sidebar.drivers') },
+        { href: '/dashboard/trucks', label: t('truck.title') },
         { href: '/dashboard/activity', label: t('sidebar.activity') },
         { href: '/dashboard/timesheets', label: t('sidebar.timesheets') },
         { href: '/dashboard/payroll', label: t('sidebar.payroll') },

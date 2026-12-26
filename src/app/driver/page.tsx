@@ -9,9 +9,13 @@ import type { AccountType } from '@/types'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { DayStartModal } from '@/components/DayStartModal'
 import type { LoadTicket, CheckIn, PreTripInspection, FuelLog } from '@/types'
+import { makeRepeatJobs } from '@/lib/repeats'
 import { formatDate, localToday, startOfToday } from '@/lib/format'
 import { StopList, toDriverStops, type DriverStop } from '@/components/driver/StopList'
 import { AppLoader } from '@/components/AppLoader'
+import { primaryButton } from '@/components/ui/buttons'
+import { OverdueUnits } from '@/components/units/OverdueUnits'
+import { TodayTruck } from '@/components/trucks/TodayTruck'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -73,6 +77,7 @@ export default function DriverTodayPage() {
 
   async function loadData() {
     const id = profile!.id
+    await makeRepeatJobs(supabase, profile!.company_id)
 
     const [ticketsRes, checkInsRes, inspectionRes, fuelRes, dispatchRes] = await Promise.all([
       supabase
@@ -158,9 +163,9 @@ export default function DriverTodayPage() {
     <div className="p-4 pb-28 space-y-4">
       {/* Welcome header */}
       <div>
-        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-1px] text-ink">{greeting}, {firstName}</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.5px] text-ink">{greeting}, {firstName}</h1>
         <div className="mt-1 flex items-center gap-2.5">
-          <span aria-hidden className="h-[5px] w-7 rounded-[3px] bg-accent" />
+          <span aria-hidden className="h-1 w-5 rounded-full bg-accent" />
           <p className="text-[17px] text-muted">{new Date().toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long' })}, {formatDate(new Date())}</p>
         </div>
         {isSolo && companyName && (
@@ -178,7 +183,7 @@ export default function DriverTodayPage() {
 
       {/* Pre-Trip Inspection Card */}
       {inspection === null && (
-        <Link href="/driver/inspection" className="block bg-amber-50 border-2 border-amber-400 rounded-lg p-4">
+        <Link href="/driver/truck-check" className="block bg-amber-50 border-2 border-amber-400 rounded-card p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-amber-800">{t('inspection.required')}</p>
@@ -189,7 +194,7 @@ export default function DriverTodayPage() {
         </Link>
       )}
       {inspection?.overall_status === 'passed' && !inspectionDismissed && (
-        <div className="bg-green-50 border border-green-300 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-green-50 border border-green-300 rounded-card p-4 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold text-green-800">{t('inspection.passed')}</p>
             <p className="text-xs text-green-600 mt-0.5">{new Date(inspection.inspected_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p>
@@ -200,7 +205,7 @@ export default function DriverTodayPage() {
         </div>
       )}
       {inspection?.overall_status === 'failed' && (
-        <div className="bg-red-50 border border-red-300 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-red-50 border border-red-300 rounded-card p-4 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold text-red-800">{t('inspection.issuesReported')}</p>
             <p className="text-xs text-red-600 mt-0.5">{(inspection.items as any[]).filter(i => !i.passed).length} {t('inspection.itemsFlagged')}</p>
@@ -208,10 +213,18 @@ export default function DriverTodayPage() {
         </div>
       )}
 
-      {!isSolo && dispatches.length > 0 && (
+      <TodayTruck checked={!!inspection} />
+      {isSolo && <OverdueUnits />}
+
+      {(isSolo || dispatches.length > 0) && (
         <section className="space-y-3">
-          <h2 className="text-2xl font-extrabold tracking-[-0.5px] text-ink">{t('stop.yourStops')}</h2>
-          <StopList stops={dispatches} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold tracking-[-0.3px] text-ink">{t('stop.yourStops')}</h2>
+            {isSolo && <Link href="/dashboard/solo/jobs?new=1" className={primaryButton}>{t('home.newJob')}</Link>}
+          </div>
+          {dispatches.length > 0
+            ? <StopList stops={dispatches} />
+            : <p className="rounded-card border border-line bg-white p-5 text-base text-muted">{t('stop.noneToday')}</p>}
         </section>
       )}
 
@@ -227,11 +240,11 @@ export default function DriverTodayPage() {
 
       {/* Stat boxes */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center">
+        <div className="bg-white border border-gray-200 rounded-card p-4 flex flex-col items-center justify-center text-center">
           <p className="text-2xl font-bold text-gray-900">{tickets.length}</p>
           <p className="text-xs text-gray-500 mt-1">{t('stats.loads')}</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center">
+        <div className="bg-white border border-gray-200 rounded-card p-4 flex flex-col items-center justify-center text-center">
           <p className="text-2xl font-bold text-gray-900">{earnings !== null ? `$${earnings.toFixed(0)}` : '—'}</p>
           <p className="text-xs text-gray-500 mt-1">{t('stats.earned')}</p>
         </div>
@@ -242,16 +255,16 @@ export default function DriverTodayPage() {
       {/* Quick Actions */}
       <div className="flex flex-col gap-3">
         {!isSolo && (
-          <Link href="/driver/checkin" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-6 hover:bg-gray-50">
+          <Link href="/driver/checkin" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
             <MapPin size={26} className="text-gray-700" />
             <span className="text-sm font-semibold text-gray-700">{t('action.checkIn')}</span>
           </Link>
         )}
-        <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-[#1a1a1a] text-white rounded-xl py-6 hover:opacity-90">
+        <Link href="/driver/ticket" className="flex flex-col items-center justify-center gap-2 bg-ink text-white rounded-card py-6 hover:opacity-90">
           <PlusCircle size={26} />
           <span className="text-sm font-semibold">{t('action.submitTicket')}</span>
         </Link>
-        <Link href="/driver/fuel" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-6 hover:bg-gray-50">
+        <Link href="/driver/fuel" className="flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 rounded-card py-6 hover:bg-gray-50">
           <Fuel size={26} className="text-gray-700" />
           <span className="text-sm font-semibold text-gray-700">{t('action.logFuel')}</span>
         </Link>
@@ -263,7 +276,7 @@ export default function DriverTodayPage() {
         <div className="space-y-2">
 
           {/* Pre-Trip Report */}
-          <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <div className="bg-white border border-gray-200 rounded-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
@@ -284,7 +297,7 @@ export default function DriverTodayPage() {
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {inspection === null ? (
-                  <Link href="/driver/inspection" className="text-xs px-3 py-1.5 bg-amber-500 text-white rounded-lg font-medium">
+                  <Link href="/driver/truck-check" className="text-xs px-3 py-1.5 bg-amber-500 text-white rounded-control font-medium">
                     {t('inspection.start')}
                   </Link>
                 ) : inspection?.overall_status === 'passed' ? (
@@ -297,7 +310,7 @@ export default function DriverTodayPage() {
                     href={inspection.pdf_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium min-w-[52px] justify-center"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-control text-xs font-medium min-w-[52px] justify-center"
                   >
                     <Download size={13} />
                     {t('inspection.pdf')}
@@ -309,7 +322,7 @@ export default function DriverTodayPage() {
 
           {/* Load Tickets */}
           {tickets.length > 0 && (
-            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
               <div className="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2">
                 <PlusCircle size={13} className="text-gray-500" />
                 <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{t('today.loadsSubmitted').replace('{count}', String(tickets.length))}</p>
@@ -351,7 +364,7 @@ export default function DriverTodayPage() {
                           {photoUrl && (
                             <button
                               onClick={() => setLightbox(photoUrl)}
-                              className="block w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+                              className="block w-full rounded-control overflow-hidden border border-gray-200 bg-gray-50"
                             >
                               <img src={photoUrl} alt="Scanned ticket" className="w-full object-contain max-h-48" />
                               <p className="text-xs text-center text-gray-400 py-1">{t('ticket.tapFullScreen')}</p>
@@ -359,7 +372,7 @@ export default function DriverTodayPage() {
                           )}
                           <div className="grid grid-cols-2 gap-2">
                             {Object.entries(fields).map(([key, value]) => (
-                              <div key={key} className="bg-white border border-gray-200 rounded-lg px-3 py-2">
+                              <div key={key} className="bg-white border border-gray-200 rounded-control px-3 py-2">
                                 <p className="text-[10px] text-gray-400 mb-0.5">{fieldLabels[key] ?? key.replace(/_/g, ' ')}</p>
                                 <input
                                   value={key === 'ticket_date' ? formatDate(value) : value}
@@ -372,7 +385,7 @@ export default function DriverTodayPage() {
                           <button
                             onClick={() => saveTicket(ticket.id)}
                             disabled={saving[ticket.id]}
-                            className="w-full py-2.5 bg-[#1a1a1a] text-white rounded-xl text-sm font-semibold disabled:opacity-60"
+                            className="w-full min-h-12 py-2 bg-ink text-white rounded-control text-sm font-semibold disabled:opacity-60"
                           >
                             {saving[ticket.id] ? t('ticket.saving') : t('ticket.saveChanges')}
                           </button>
@@ -386,7 +399,7 @@ export default function DriverTodayPage() {
           )}
 
           {!loading && tickets.length === 0 && (
-            <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center gap-3">
+            <div className="bg-white border border-gray-200 rounded-control px-4 py-3 flex items-center gap-3">
               <PlusCircle size={13} className="text-gray-400 shrink-0" />
               <p className="text-sm text-gray-400">{t('today.noLoads')}</p>
             </div>
@@ -394,7 +407,7 @@ export default function DriverTodayPage() {
 
           {/* Fuel Logs */}
           {fuelToday.length > 0 && (
-            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-card overflow-hidden">
               <div className="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2">
                 <Fuel size={13} className="text-gray-500" />
                 <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Fuel — {fuelToday.length} log{fuelToday.length !== 1 ? 's' : ''}</p>
