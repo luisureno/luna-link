@@ -39,7 +39,10 @@ export default function LoginPage() {
 
       // Hard redirect ensures the session cookie is fully committed before the
       // next page mounts — prevents mobile Safari from seeing a stale auth state.
-      window.location.replace(role === 'driver' ? '/driver' : '/dashboard')
+      const next = new URLSearchParams(window.location.search).get('next') ?? ''
+      // Only back to a scanned sticker, so a link cannot send people anywhere else
+      const sticker = /^\/u\/[0-9a-f]{20}$/.test(next) ? next : null
+      window.location.replace(sticker ?? (role === 'driver' ? '/driver' : '/dashboard'))
     } catch (err) {
       setError('Could not connect. Check your internet and try again.')
       setLoading(false)
