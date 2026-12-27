@@ -9,7 +9,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { SetupGuide } from '@/components/setup/SetupGuide'
 import { ProblemReports } from '@/components/units/ProblemReports'
-import { UnitMap } from '@/components/units/UnitMap'
+import { MapCard } from '@/components/units/MapCard'
 import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StopRow } from '@/components/ui/StopRow'
@@ -140,7 +140,6 @@ export default function TodayPage() {
   if (!today) return <AppLoader />
 
   const { jobs, startedJobIds, toReview, toBill, truckProblems, openProblems, units } = today
-  const onMap = outUnits.some(u => u.lat !== null)
   const done = jobs.filter(isJobDone).length
   const left = jobs.length - done
   const stops = labelStops(jobs, isJobDone, job => startedJobIds.has(job.id))
@@ -206,26 +205,7 @@ export default function TodayPage() {
         </div>
 
         <div className="flex flex-wrap items-start gap-5">
-          <Card title={t('home.whereUnits')} className="flex-[999_1_440px]">
-            {onMap ? <UnitMap units={outUnits} base="/dashboard/units" overdue={overdue} /> : (
-              <div className="flex min-h-[200px] items-center justify-center rounded-control bg-fill p-5">
-                <p className="max-w-sm text-center text-base font-semibold text-ink">{t(units.length === 0 ? 'home.mapEmpty' : 'unit.noSpots')}</p>
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
-              {[
-                { label: t('unit.filter.out'), color: 'bg-ink', count: outUnits.length },
-                { label: t('unit.filter.yard'), color: 'bg-ok', count: units.filter(inYard).length },
-                { label: t('unit.filter.overdue'), color: 'bg-alert', count: overdue.size },
-                { label: t('unit.filter.work'), color: 'bg-accent', count: units.filter(u => u.condition !== 'ok').length },
-              ].map(({ label, color, count }) => (
-                <span key={label} className="inline-flex items-center gap-2">
-                  <span aria-hidden className={`h-3.5 w-3.5 rounded-full ${color}`} />
-                  {label} {count}
-                </span>
-              ))}
-            </div>
-          </Card>
+          <MapCard units={units} overdue={overdue} base="/dashboard/units" className="flex-[999_1_440px]" />
 
           <Card
             title={t('home.nextStops')}

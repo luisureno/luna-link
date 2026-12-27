@@ -6,15 +6,21 @@ import { Check, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { BusinessForm } from '@/components/setup/BusinessForm'
 import { Modal } from '@/components/ui/Modal'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
+import { BUSINESS_SAVED, loadBusiness, type Business } from '@/lib/business'
 import { hasTrucking } from '@/lib/industry'
 import { loadCheckLists } from '@/lib/trucks'
+import { MAX_NEW_UNITS } from '@/lib/units'
 
 interface Step {
   key: string
-  href: string
+  /** Null for the questions about the business, which open right here. */
+  href: string | null
   done: boolean
+  /** How many they told us they have, and how many are added. Only when it is more than one. */
+  progress?: { added: number; total: number }
 }
 
 /** The first things a new company needs to do. Ticks itself off, and goes away when everything is done. */
@@ -23,6 +29,9 @@ export function SetupGuide() {
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [steps, setSteps] = useState<Step[] | null>(null)
+  const [business, setBusiness] = useState<Business | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [asking, setAsking] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [welcome, setWelcome] = useState(false)
 
@@ -35,31 +44,41 @@ export function SetupGuide() {
 
   useEffect(() => {
     if (!show) return
-    if (localStorage.getItem(hiddenKey)) setHidden(true)
-    else load()
+    if (localStorage.getItem(hiddenKey)) return setHidden(true)
+    load()
+    window.addEventListener(BUSINESS_SAVED, load)
+    return () => window.removeEventListener(BUSINESS_SAVED, load)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, companyId])
 
   async function load() {
-    const has = async (table: string, role?: string) => {
-      let query = supabase.from(table).select('id', { count: 'exact', head: true }).eq('company_id', companyId!)
-      if (role) query = query.eq('role', role)
-      const { count, error } = await query
-      return error ? null : (count ?? 0) > 0
+    const count = async (table: string, only: Record<string, string | boolean> = {}) => {
+      const { count, error } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq('company_id', companyId!).match(only)
+      return error ? null : count ?? 0
     }
-    const [truck, lists, customer, job, units, driver] = await Promise.all([
-      has('trucks'), loadCheckLists(supabase, companyId!), has('clients'), has('dispatches'), has('units'), isSolo || has('users', 'driver'),
+    const [about, trucks, lists, customers, jobs, units, drivers] = await Promise.all([
+      loadBusiness(supabase, companyId!), count('trucks', { is_active: true }), loadCheckLists(supabase, companyId!), count('clients'), count('dispatches'), count('units', { is_active: true }), isSolo ? 1 : count('users', { role: 'driver' }),
     ])
     // Without a sure answer, show nothing: a wrong "to do" is worse than no list
-    if (truck === null || !lists || customer === null || job === null || units === null || driver === null) return
+    if (!about || trucks === null || !lists || customers === null || jobs === null || units === null || drivers === null) return
+    const told = about === 'missing' ? null : about
+    const truckGoal = told?.truck_count ?? 1
+    const unitGoal = told?.unit_count ?? 1
+    const unitsLeft = Math.min(unitGoal - units, MAX_NEW_UNITS)
+    const progress = (added: number, total: number) => (total > 1 ? { added, total } : undefined)
     const loaded: Step[] = [
-      { key: 'truck', href: `${base}/trucks`, done: truck },
-      { key: 'check', href: `${base}/trucks`, done: lists.truck !== null },
-      ...(isSolo ? [] : [{ key: 'driver', href: `${base}/drivers`, done: driver }]),
-      { key: 'units', href: `${base}/units`, done: units },
-      { key: 'customer', href: `${base}/clients`, done: customer },
-      { key: 'job', href: isSolo ? `${base}/jobs?new=1` : `${base}/dispatch?new=1`, done: job },
+      ...(told ? [{ key: 'business', href: null, done: told.truck_count !== null }] : []),
+      // They said they have none, so there is nothing to add yet
+      ...(truckGoal === 0 && trucks === 0 ? [] : [
+        { key: 'truck', href: `${base}/trucks`, done: trucks >= truckGoal, progress: progress(trucks, truckGoal) },
+        { key: 'check', href: `${base}/trucks`, done: lists.truck !== null },
+      ]),
+      ...(isSolo ? [] : [{ key: 'driver', href: `${base}/drivers`, done: drivers > 0 }]),
+      ...(unitGoal === 0 && units === 0 ? [] : [{ key: 'units', href: unitsLeft > 1 ? `${base}/units?add=${unitsLeft}` : `${base}/units`, done: units >= unitGoal, progress: progress(units, unitGoal) }]),
+      { key: 'customer', href: `${base}/clients`, done: customers > 0 },
+      { key: 'job', href: isSolo ? `${base}/jobs?new=1` : `${base}/dispatch?new=1`, done: jobs > 0 },
     ]
+    setBusiness(told)
     setSteps(loaded)
     if (loaded.some(step => !step.done)) await welcomeOnce()
   }
@@ -94,23 +113,30 @@ export function SetupGuide() {
       </div>
 
       <ol className="mt-3 space-y-2">
-        {steps.map((step, i) => (
-          <li key={step.key}>
-            <Link href={step.href} className={`flex min-h-14 items-center gap-3 rounded-control border px-3.5 py-2.5 hover:bg-fill/50 ${step === next ? 'border-ink' : 'border-line'}`}>
+        {steps.map((step, i) => {
+          if (!showAll && step !== next) return null
+          const look = `flex min-h-14 w-full items-center gap-3 rounded-control border px-3.5 py-2.5 text-left hover:bg-fill/50 ${step === next ? 'border-ink' : 'border-line'}`
+          const name = step.progress ? t(`setup.${step.key}Many`).replace('{total}', String(step.progress.total)) : t(`setup.${step.key}`)
+          const note = step.progress ? t('setup.added').replace('{added}', String(step.progress.added)).replace('{total}', String(step.progress.total)) : t(`setup.${step.key}Text`)
+          const inside = (
+            <>
               <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${step.done ? 'bg-ok text-white' : 'bg-fill text-ink'}`}>
                 {step.done ? <Check size={16} strokeWidth={3} /> : i + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block text-base font-semibold ${step.done ? 'text-muted' : 'text-ink'}`}>{t(`setup.${step.key}`)}{step.done && <span className="sr-only"> ({t('stop.done')})</span>}</span>
-                {!step.done && <span className="block text-[15px] text-muted">{t(`setup.${step.key}Text`)}</span>}
+                <span className={`block text-base font-semibold ${step.done ? 'text-muted' : 'text-ink'}`}>{name}{step.done && <span className="sr-only"> ({t('stop.done')})</span>}</span>
+                {!step.done && <span className="block text-[15px] text-muted">{note}</span>}
               </span>
               {!step.done && <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />}
-            </Link>
-          </li>
-        ))}
+            </>
+          )
+          return <li key={step.key}>{step.href ? <Link href={step.href} className={look}>{inside}</Link> : <button type="button" onClick={() => setAsking(true)} className={look}>{inside}</button>}</li>
+        })}
       </ol>
-      <Link href={`${base}/how`} className={`${outlineButton} mt-4 w-full`}>{t('setup.watch')}</Link>
+      <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="mt-1 min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">{t(showAll ? 'setup.less' : 'setup.all')}</button>
+      <Link href={`${base}/how`} className={`${outlineButton} mt-2 w-full`}>{t('setup.watch')}</Link>
 
+      {asking && business && <BusinessForm business={business} onClose={() => setAsking(false)} />}
       {welcome && (
         <Modal title={t('setup.welcome').replace('{name}', profile!.full_name.split(' ')[0])} onClose={() => setWelcome(false)}>
           <div className="space-y-5 p-5">

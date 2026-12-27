@@ -14,7 +14,9 @@ import { formatDate, localToday, startOfToday } from '@/lib/format'
 import { StopList, toDriverStops, type DriverStop } from '@/components/driver/StopList'
 import { AppLoader } from '@/components/AppLoader'
 import { primaryButton } from '@/components/ui/buttons'
+import { MapCard } from '@/components/units/MapCard'
 import { OverdueUnits } from '@/components/units/OverdueUnits'
+import { useUnits } from '@/components/units/useUnits'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { SetupGuide } from '@/components/setup/SetupGuide'
 import { TodayTruck } from '@/components/trucks/TodayTruck'
@@ -28,6 +30,7 @@ export default function DriverTodayPage() {
   const isSolo = accountType === 'solo'
   const trucking = hasTrucking(industry)
   const supabase = useMemo(() => createClient(), [])
+  const unitsNow = useUnits(isSolo && !trucking ? profile?.company_id : null)
   const today = localToday()
 
   const [tickets, setTickets] = useState<LoadTicket[]>([])
@@ -227,7 +230,7 @@ export default function DriverTodayPage() {
       )}
 
       <TodayTruck checked={!!inspection} />
-      {isSolo && <OverdueUnits />}
+      {unitsNow && <OverdueUnits count={unitsNow.overdue.size} />}
       {isSolo && <ProblemReports />}
 
       {(!trucking || isSolo || dispatches.length > 0) && (
@@ -241,6 +244,8 @@ export default function DriverTodayPage() {
             : <p className="rounded-card border border-line bg-white p-5 text-base text-muted">{t('stop.noneToday')}</p>}
         </section>
       )}
+
+      {unitsNow && <MapCard {...unitsNow} base="/dashboard/solo/units" />}
 
       {/* Status pill */}
       {!isSolo && trucking && (

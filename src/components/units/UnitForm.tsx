@@ -22,6 +22,8 @@ export interface UnitFormValues {
 interface UnitFormProps {
   /** Given when changing one unit instead of adding new ones. */
   unit?: Unit
+  /** How many to add, when that is already known. */
+  startCount?: number
   /** Offer to make QR stickers for new units. */
   offerStickers?: boolean
   customers: Client[]
@@ -30,10 +32,10 @@ interface UnitFormProps {
   onSave: (values: UnitFormValues) => Promise<'ok' | 'used' | 'failed'>
 }
 
-export function UnitForm({ unit, offerStickers = false, customers, onClose, onSave }: UnitFormProps) {
+export function UnitForm({ unit, startCount = 1, offerStickers = false, customers, onClose, onSave }: UnitFormProps) {
   const { t } = useLanguage()
   const [kind, setKind] = useState<UnitKind | null>(unit?.kind ?? null)
-  const [count, setCount] = useState('1')
+  const [count, setCount] = useState(String(startCount))
   const [first, setFirst] = useState(unit?.number ?? '')
   const [out, setOut] = useState(false)
   const [stickers, setStickers] = useState(true)

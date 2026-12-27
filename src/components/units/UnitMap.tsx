@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import 'leaflet/dist/leaflet.css'
 import { useLanguage } from '@/context/LanguageContext'
+import { MAP_START, addStreets, pinIcon } from '@/lib/map'
 import type { Unit } from '@/lib/units'
 
 interface UnitMapProps {
@@ -13,11 +14,15 @@ interface UnitMapProps {
   base: string
   /** Ids of units whose service is late. Their pins are red. */
   overdue?: Set<string>
+  /** Where the yard is, and how many units are in it. */
+  yard?: { lat: number; lng: number; count: number } | null
+  /** On touch screens, one finger scrolls the page and two fingers move the map. */
+  scrollPast?: boolean
   className?: string
 }
 
 /** One pin per place, with how many units are there. Tap a pin to see which ones. */
-export function UnitMap({ units, base, overdue, className = 'h-[300px]' }: UnitMapProps) {
+export function UnitMap({ units, base, overdue, yard, scrollPast = false, className = 'h-[300px]' }: UnitMapProps) {
   const { t } = useLanguage()
   const router = useRouter()
   const boxRef = useRef<HTMLDivElement>(null)
@@ -29,12 +34,9 @@ export function UnitMap({ units, base, overdue, className = 'h-[300px]' }: UnitM
     async function draw() {
       const L = (await import('leaflet')).default
       if (gone || !boxRef.current) return
-      const map = L.map(boxRef.current, { scrollWheelZoom: false })
+      const map = L.map(boxRef.current, { scrollWheelZoom: false, dragging: !(scrollPast && window.matchMedia('(pointer: coarse)').matches) })
       remove = () => map.remove()
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map)
+      addStreets(L, map)
 
       const places = new Map<string, Unit[]>()
       for (const unit of units) {
@@ -46,15 +48,18 @@ export function UnitMap({ units, base, overdue, className = 'h-[300px]' }: UnitM
       const points = [...places.values()].map(here => {
         const point = L.latLng(here[0].lat!, here[0].lng!)
         const late = here.some(unit => overdue?.has(unit.id))
-        const icon = L.divIcon({
-          className: '',
-          html: `<span class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white ${late ? 'bg-alert' : 'bg-ink'} text-[15px] font-bold text-white shadow-md">${here.length}</span>`,
-          iconSize: [36, 36],
-        })
+        const icon = pinIcon(L, late ? 'bg-alert' : 'bg-ink', String(here.length))
         L.marker(point, { icon, title: here[0].customer_name ?? '', alt: here[0].customer_name ?? '' }).addTo(map).bindPopup(popup(here), { maxWidth: 240 })
         return point
       })
-      if (points.length > 0) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15 })
+      const hasUnits = points.length > 0
+      if (yard) {
+        const point = L.latLng(yard.lat, yard.lng)
+        L.marker(point, { icon: pinIcon(L, 'bg-ok', String(yard.count)), title: t('home.yard'), alt: t('home.yard') }).addTo(map).bindPopup(t('home.yard'))
+        points.push(point)
+      }
+      if (points.length > 0) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: hasUnits ? 15 : 12 })
+      else map.setView(MAP_START.center, MAP_START.zoom)
     }
 
     /** Built from text, never HTML, because customers' names are typed by people. */
@@ -83,7 +88,7 @@ export function UnitMap({ units, base, overdue, className = 'h-[300px]' }: UnitM
 
     draw()
     return () => { gone = true; remove() }
-  }, [units, base, overdue, router, t])
+  }, [units, base, overdue, yard, scrollPast, router, t])
 
   // Its own layer, so the map's buttons never cover the menu or a form
   return <div ref={boxRef} role="region" aria-label={t('home.whereUnits')} className={`isolate z-0 w-full overflow-hidden rounded-control bg-fill ${className}`} />
