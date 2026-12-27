@@ -7,6 +7,9 @@ export const BRAND = {
   supportEmail: 'luisangelmureno@gmail.com',
 } as const
 
+/** The address printed inside QR stickers. Stickers already on units stop working if this address goes away, so keep it alive after moving. */
+export const SITE_URL = 'https://boring4bb.vercel.app'
+
 /**
  * Is the app offered to other companies? When false, the signup pages go to
  * login, and new companies cannot be created from the web.

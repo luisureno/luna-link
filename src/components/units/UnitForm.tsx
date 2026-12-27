@@ -15,23 +15,28 @@ export interface UnitFormValues {
   kind: UnitKind
   /** Null when they are in the yard. */
   place: Place | null
+  /** Make QR stickers for them next. */
+  stickers: boolean
 }
 
 interface UnitFormProps {
   /** Given when changing one unit instead of adding new ones. */
   unit?: Unit
+  /** Offer to make QR stickers for new units. */
+  offerStickers?: boolean
   customers: Client[]
   onClose: () => void
   /** Says why when it did not save. */
   onSave: (values: UnitFormValues) => Promise<'ok' | 'used' | 'failed'>
 }
 
-export function UnitForm({ unit, customers, onClose, onSave }: UnitFormProps) {
+export function UnitForm({ unit, offerStickers = false, customers, onClose, onSave }: UnitFormProps) {
   const { t } = useLanguage()
   const [kind, setKind] = useState<UnitKind | null>(unit?.kind ?? null)
   const [count, setCount] = useState('1')
   const [first, setFirst] = useState(unit?.number ?? '')
   const [out, setOut] = useState(false)
+  const [stickers, setStickers] = useState(true)
   const [place, setPlace] = useState({ customer: '', address: '' })
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -50,7 +55,7 @@ export function UnitForm({ unit, customers, onClose, onSave }: UnitFormProps) {
     setMessage('')
     setSaving(true)
     const result = await onSave({
-      numbers, kind,
+      numbers, kind, stickers: offerStickers && stickers,
       place: out ? { customer: place.customer.trim(), address: place.address.trim(), clientId: findCustomer(customers, place.customer)?.id ?? null } : null,
     })
     if (result === 'ok') return
@@ -97,6 +102,19 @@ export function UnitForm({ unit, customers, onClose, onSave }: UnitFormProps) {
           </fieldset>
         )}
         {out && <PlaceFields customers={customers} {...place} onChange={setPlace} />}
+        {offerStickers && (
+          <fieldset>
+            <legend className={fieldLabel}>{t(howMany > 1 ? 'sticker.askMany' : 'sticker.askOne')}</legend>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[true, false].map(value => (
+                <label key={String(value)} className={`${choice} ${stickers === value ? choiceOn : choiceOff}`}>
+                  <input type="radio" name="unit-stickers" checked={stickers === value} onChange={() => setStickers(value)} className="sr-only" />
+                  {t(value ? 'sticker.yes' : 'sticker.notNow')}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {message && <p role="alert" className="text-[15px] font-semibold text-alert">{message}</p>}
         <div className="flex gap-3">
           <button type="button" onClick={onClose} className={`${outlineButton} flex-1`}>{t('job.close')}</button>

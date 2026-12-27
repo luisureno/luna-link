@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, QrCode } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -13,6 +13,8 @@ import { outlineButton, primaryButton, smallButton } from '@/components/ui/butto
 import { chip } from '@/components/trucks/styles'
 import { PhotoButton } from '@/components/photos/PhotoButton'
 import { Lightbox } from '@/components/ui/Lightbox'
+import { StickerForm } from '@/components/stickers/StickerForm'
+import { ProblemReports } from '@/components/units/ProblemReports'
 import { PlaceForm } from '@/components/units/PlaceForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
 import { UnitMap } from '@/components/units/UnitMap'
@@ -45,7 +47,7 @@ export default function UnitPage() {
   const [repeats, setRepeats] = useState<RepeatJob[]>([])
   const [customers, setCustomers] = useState<Client[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
-  const [open, setOpen] = useState<'edit' | 'place' | null>(null)
+  const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | null>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<{ text: string; undo?: () => void; photoFor?: string } | null>(null)
   /** Null until photos are set up in the database. */
@@ -54,7 +56,9 @@ export default function UnitPage() {
   const [large, setLarge] = useState<string | null>(null)
 
   const companyId = profile?.company_id
-  const base = accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
+  const isDriver = profile?.role === 'driver'
+  const base = isDriver ? '/driver/units' : accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
+  const out = !!unit?.out_since
   const onMap = useMemo(() => (unit ? [unit] : []), [unit])
 
   useEffect(() => {
@@ -100,7 +104,10 @@ export default function UnitPage() {
   async function record(action: UnitAction, more: { place?: Place; spot?: Spot } = {}): Promise<boolean> {
     const batch = crypto.randomUUID()
     setSaving(true)
-    const saved = await recordUnits(supabase, { batch, unitIds: [id], action, ...more })
+    // Someone who scanned the sticker is standing at the unit, so this is where it is
+    const scanned = new URLSearchParams(window.location.search).has('scanned')
+    const spot = more.spot ?? (scanned && action === 'serviced' && out && unit?.lat === null ? await currentSpot() : null)
+    const saved = await recordUnits(supabase, { batch, unitIds: [id], action, place: more.place, spot })
     if (saved) {
       setOpen(null)
       setNotice({ text: t(`unit.did.${action}`), undo: () => undo(batch), photoFor: action === 'serviced' ? batch : undefined })
@@ -153,7 +160,7 @@ export default function UnitPage() {
     if (result !== 'ok') setNotice({ text: t(result === 'used' ? 'unit.used' : 'stop.saveError') })
   }
 
-  const backLink = <Link href={base} className="-ml-2 mb-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-base font-semibold text-ink"><ArrowLeft size={22} aria-hidden /> {t('units.title')}</Link>
+  const backLink = <Link href={isDriver ? '/driver' : base} className="-ml-2 mb-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-base font-semibold text-ink"><ArrowLeft size={22} aria-hidden /> {t(isDriver ? 'sidebar.today' : 'units.title')}</Link>
 
   if (loadFailed && !unit) {
     return (
@@ -169,7 +176,6 @@ export default function UnitPage() {
   if (!unit) return <AppLoader />
 
   const state = unitState(unit)
-  const out = !!unit.out_since
   const servicePhoto = photoOf(events.find(e => e.action === 'serviced'))
   const late = unit.is_active ? daysOverdue(unit, repeats) : 0
 
@@ -208,6 +214,7 @@ export default function UnitPage() {
       )}
 
       <div className="space-y-4">
+        <ProblemReports unitId={id} />
         <Card title={t('unit.whereNow')}>
           {out ? (
             <>
@@ -268,13 +275,17 @@ export default function UnitPage() {
           </ul>
         </Card>
 
-        <div className="flex flex-wrap gap-3 pt-2">
-          <button onClick={() => setOpen('edit')} className={outlineButton}>{t('unit.edit')}</button>
-          <button onClick={() => setActive(!unit.is_active)} className={outlineButton}>{t(unit.is_active ? 'truck.remove' : 'truck.putBack')}</button>
-        </div>
+        {!isDriver && (
+          <div className="flex flex-wrap gap-3 pt-2">
+            {unit.is_active && unit.qr_token && <button onClick={() => setOpen('sticker')} className={outlineButton}><QrCode size={20} aria-hidden /> {t('sticker.one')}</button>}
+            <button onClick={() => setOpen('edit')} className={outlineButton}>{t('unit.edit')}</button>
+            <button onClick={() => setActive(!unit.is_active)} className={outlineButton}>{t(unit.is_active ? 'truck.remove' : 'truck.putBack')}</button>
+          </div>
+        )}
       </div>
 
       <Lightbox src={large} onClose={() => setLarge(null)} />
+      {open === 'sticker' && <StickerForm units={onMap} onClose={() => setOpen(null)} />}
       {open === 'edit' && <UnitForm unit={unit} customers={customers} onClose={() => setOpen(null)} onSave={saveEdit} />}
       {open === 'place' && <PlaceForm customers={customers} onClose={() => setOpen(null)} onSave={place => record('delivered', { place })} />}
     </div>

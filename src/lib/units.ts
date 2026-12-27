@@ -22,6 +22,8 @@ export interface Unit {
   lng: number | null
   last_serviced_at: string | null
   is_active: boolean
+  /** The code in its QR sticker. Missing until stickers are set up in the database. */
+  qr_token?: string
   created_at: string
 }
 

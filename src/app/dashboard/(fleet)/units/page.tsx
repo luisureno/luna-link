@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus, QrCode } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { chip, field } from '@/components/trucks/styles'
+import { StickerForm } from '@/components/stickers/StickerForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
 import { UnitMap } from '@/components/units/UnitMap'
 import { inYard, isOut, loadUnits, unitState, unitStateChip, type Unit } from '@/lib/units'
@@ -36,6 +37,8 @@ export default function UnitsPage() {
   const [view, setView] = useState<'list' | 'map'>('list')
   const [adding, setAdding] = useState(false)
   const [notice, setNotice] = useState('')
+  /** The units to make QR stickers for, while that is open. */
+  const [stickersFor, setStickersFor] = useState<Unit[] | null>(null)
 
   const companyId = profile?.company_id
   const base = accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
@@ -48,7 +51,7 @@ export default function UnitsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId])
 
-  async function load() {
+  async function load(): Promise<Unit[] | null> {
     const [loaded, people, loadedRepeats] = await Promise.all([
       loadUnits(supabase, companyId!),
       supabase.from('clients').select('*').eq('company_id', companyId!).order('name'),
@@ -56,12 +59,13 @@ export default function UnitsPage() {
     ])
     if (!loaded || people.error || !loadedRepeats) {
       setLoadFailed(true)
-      return
+      return null
     }
     setLoadFailed(false)
     setUnits(loaded)
     setCustomers(people.data)
     setRepeats(loadedRepeats)
+    return loaded
   }
 
   const overdue = useMemo(() => new Set((units ?? []).filter(u => daysOverdue(u, repeats) > 0).map(u => u.id)), [units, repeats])
@@ -73,14 +77,16 @@ export default function UnitsPage() {
     work: unit => unit.condition !== 'ok',
   }
 
-  async function addUnits({ numbers, kind, place }: UnitFormValues): Promise<'ok' | 'used' | 'failed'> {
+  async function addUnits({ numbers, kind, place, stickers }: UnitFormValues): Promise<'ok' | 'used' | 'failed'> {
     const { error } = await supabase.rpc('add_units', {
       p_numbers: numbers, p_kind: kind, p_customer: place?.customer ?? null, p_client: place?.clientId ?? null, p_address: place?.address ?? null,
     })
     if (error) return error.code === '23505' ? 'used' : 'failed'
     setAdding(false)
     setNotice(numbers.length === 1 ? t('unit.addedOne') : t('unit.added').replace('{count}', String(numbers.length)))
-    await load()
+    const loaded = await load()
+    const added = (loaded ?? []).filter(u => u.qr_token && numbers.includes(u.number))
+    if (stickers && added.length > 0) setStickersFor(added)
     return 'ok'
   }
 
@@ -104,7 +110,12 @@ export default function UnitsPage() {
       <PageHeader
         title={t('units.title')}
         subtitle={t('units.subtitle')}
-        action={<button onClick={() => { setNotice(''); setAdding(true) }} className={primaryButton}><Plus size={20} aria-hidden /> {t('unit.add')}</button>}
+        action={
+          <div className="flex flex-wrap gap-3">
+            {units[0]?.qr_token && <button onClick={() => setStickersFor(units)} className={outlineButton}><QrCode size={20} aria-hidden /> {t('sticker.title')}</button>}
+            <button onClick={() => { setNotice(''); setAdding(true) }} className={primaryButton}><Plus size={20} aria-hidden /> {t('unit.add')}</button>
+          </div>
+        }
       />
 
       {notice && <p role="status" className="mb-5 rounded-control border border-line bg-white px-4 py-4 text-base font-semibold text-ink">{notice}</p>}
@@ -160,7 +171,8 @@ export default function UnitsPage() {
         </>
       )}
 
-      {adding && <UnitForm customers={customers} onClose={() => setAdding(false)} onSave={addUnits} />}
+      {stickersFor && <StickerForm units={stickersFor} onClose={() => setStickersFor(null)} />}
+      {adding && <UnitForm offerStickers={units.length === 0 || !!units[0].qr_token} customers={customers} onClose={() => setAdding(false)} onSave={addUnits} />}
     </div>
   )
 }

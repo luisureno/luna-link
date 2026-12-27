@@ -15,6 +15,7 @@ import { StopList, toDriverStops, type DriverStop } from '@/components/driver/St
 import { AppLoader } from '@/components/AppLoader'
 import { primaryButton } from '@/components/ui/buttons'
 import { OverdueUnits } from '@/components/units/OverdueUnits'
+import { ProblemReports } from '@/components/units/ProblemReports'
 import { SetupGuide } from '@/components/setup/SetupGuide'
 import { TodayTruck } from '@/components/trucks/TodayTruck'
 import { Lightbox } from '@/components/ui/Lightbox'
@@ -227,6 +228,7 @@ export default function DriverTodayPage() {
 
       <TodayTruck checked={!!inspection} />
       {isSolo && <OverdueUnits />}
+      {isSolo && <ProblemReports />}
 
       {(!trucking || isSolo || dispatches.length > 0) && (
         <section className="space-y-3">
