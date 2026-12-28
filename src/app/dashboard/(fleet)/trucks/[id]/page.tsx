@@ -186,6 +186,7 @@ export default function TruckPage() {
           )}
         </Card>
 
+        <div className="fill-grid !gap-4 items-start">
         {history.map(section => (
           <Card key={section.key} title={section.title}>
             {section.rows.length === 0 ? <p className="text-base text-muted">{section.empty}</p> : (
@@ -200,6 +201,7 @@ export default function TruckPage() {
             )}
           </Card>
         ))}
+        </div>
 
         <div className="flex flex-wrap gap-3 pt-2">
           <button onClick={() => setOpen('edit')} className={outlineButton}>{t('truck.edit')}</button>

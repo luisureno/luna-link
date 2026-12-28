@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server'
 import { Document, Page, Path, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { MANAGERS, requireUser, serviceClient } from '@/lib/api-auth'
 import { unitQr } from '@/lib/qr'
-import { MAX_STICKERS, STICKERS_PER_PAGE, STICKER_SIZES, type StickerSize } from '@/lib/stickers'
+import { MAX_STICKERS } from '@/lib/stickers'
 import { byNumber, type Unit } from '@/lib/units'
 
 type StickerUnit = Pick<Unit, 'id' | 'number'> & { qr_token: string }
@@ -13,14 +13,11 @@ type StickerUnit = Pick<Unit, 'id' | 'number'> & { qr_token: string }
 /** The database takes this many ids in one question. */
 const CHUNK = 100
 
-/** All in points: 72 to an inch. */
-const LAYOUT: Record<StickerSize, { width: number; height: number; top: number; left: number; gap: number; qr: number; number: number; company: number; words: number }> = {
-  large: { width: 288, height: 240, top: 36, left: 11.25, gap: 13.5, qr: 150, number: 54, company: 13, words: 11 },
-  medium: { width: 288, height: 144, top: 36, left: 11.25, gap: 13.5, qr: 120, number: 40, company: 11, words: 9 },
-  page: { width: 540, height: 720, top: 36, left: 36, gap: 0, qr: 420, number: 120, company: 24, words: 18 },
-}
+/** Six on a US Letter page. All in points: 72 to an inch. */
+const PER_PAGE = 6
+const LAYOUT = { width: 288, height: 240, top: 36, left: 11.25, gap: 13.5, qr: 150, number: 54, company: 13, words: 11 }
 
-const WORDS = ['Scan to see the last service or report a problem', 'Escanee para ver el último servicio o reportar un problema']
+const WORDS = ['Scan to see the last service', 'Escanee para ver el último servicio']
 
 /** About how wide a letter is, as a share of the text size. */
 const letterWidth = (letter: string) => (/[MW@%]/.test(letter) ? 1 : /[A-Zmw]/.test(letter) ? 0.8 : 0.62)
@@ -35,9 +32,8 @@ export async function POST(request: NextRequest) {
   if (auth.response) return auth.response
 
   const body = await request.json().catch(() => null)
-  const size = STICKER_SIZES.find(s => s === body?.size)
   const ids: string[] = Array.isArray(body?.ids) ? [...new Set<string>(body.ids.filter((id: unknown) => typeof id === 'string'))] : []
-  if (!size || ids.length === 0 || ids.length > MAX_STICKERS) return Response.json({ error: 'Pick a size and up to 500 units' }, { status: 400 })
+  if (ids.length === 0 || ids.length > MAX_STICKERS) return Response.json({ error: 'Pick up to 500 units' }, { status: 400 })
 
   const admin = serviceClient()
   const chunks = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, (i + 1) * CHUNK))
@@ -49,19 +45,16 @@ export async function POST(request: NextRequest) {
   const units = (found.flatMap(f => f.data ?? []) as StickerUnit[]).sort((a, b) => byNumber(a as Unit, b as Unit))
   if (units.length === 0) return Response.json({ error: 'No units found' }, { status: 404 })
 
-  const layout = LAYOUT[size]
-  const perPage = STICKERS_PER_PAGE[size]
-  const pages = Array.from({ length: Math.ceil(units.length / perPage) }, (_, i) => units.slice(i * perPage, (i + 1) * perPage))
-  const name = body.showCompany === false ? null : company.data.name
+  const pages = Array.from({ length: Math.ceil(units.length / PER_PAGE) }, (_, i) => units.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
   const words = company.data.public_scan ? WORDS : []
 
   const pdf = await renderToBuffer(
-    <Document title="QR stickers">
+    <Document title="QR codes">
       {pages.map(page => (
         <Page key={page[0].id} size="LETTER">
           {page.map((unit, i) => (
-            <View key={unit.id} style={{ position: 'absolute', left: layout.left + (i % 2) * (layout.width + layout.gap), top: layout.top + Math.floor(i / 2) * layout.height, width: layout.width, height: layout.height }}>
-              <Sticker unit={unit} size={size} company={name} words={words} />
+            <View key={unit.id} style={{ position: 'absolute', left: LAYOUT.left + (i % 2) * (LAYOUT.width + LAYOUT.gap), top: LAYOUT.top + Math.floor(i / 2) * LAYOUT.height, width: LAYOUT.width, height: LAYOUT.height }}>
+              <Sticker unit={unit} company={company.data.name} words={words} />
             </View>
           ))}
         </Page>
@@ -73,53 +66,26 @@ export async function POST(request: NextRequest) {
 
 interface StickerProps {
   unit: StickerUnit
-  size: StickerSize
-  company: string | null
+  company: string
   words: string[]
 }
 
-function Sticker({ unit, size, company, words }: StickerProps) {
-  const { width, height, qr, number, company: companySize, words: wordsSize } = LAYOUT[size]
+function Sticker({ unit, company, words }: StickerProps) {
+  const { width, height, qr, number, company: companySize, words: wordsSize } = LAYOUT
   const code = unitQr(unit.qr_token)
   const pad = 12
   const inside = width - pad * 2
   const beside = inside - qr - 8
 
-  const numberText = (room: number) => <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: fit(unit.number, room, number), lineHeight: 1.1 }}>{unit.number}</Text>
-  const picture = <Svg width={qr} height={qr} viewBox={`0 0 ${code.size} ${code.size}`}><Path d={code.path} fill="#000000" /></Svg>
-  const small = (
-    <>
-      {company && <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: companySize, marginBottom: 4, maxLines: 3, textOverflow: 'ellipsis' }}>{company}</Text>}
-      {words.map(line => <Text key={line} hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica', fontSize: wordsSize, lineHeight: 1.25, marginTop: 3 }}>{line}</Text>)}
-    </>
-  )
-
-  if (size === 'page') {
-    return (
-      <View style={{ width, height, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        {numberText(width)}
-        {picture}
-        {small}
-      </View>
-    )
-  }
-  if (size === 'medium') {
-    return (
-      <View style={{ width, height, padding: pad, flexDirection: 'row', alignItems: 'center' }}>
-        {picture}
-        <View style={{ width: beside, marginLeft: 8 }}>
-          {numberText(beside)}
-          {small}
-        </View>
-      </View>
-    )
-  }
   return (
     <View style={{ width, height, padding: pad, justifyContent: 'center' }}>
-      {numberText(inside)}
+      <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: fit(unit.number, inside, number), lineHeight: 1.1 }}>{unit.number}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {picture}
-        <View style={{ width: beside, marginLeft: 8 }}>{small}</View>
+        <Svg width={qr} height={qr} viewBox={`0 0 ${code.size} ${code.size}`}><Path d={code.path} fill="#000000" /></Svg>
+        <View style={{ width: beside, marginLeft: 8 }}>
+          <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: companySize, marginBottom: 4, maxLines: 3, textOverflow: 'ellipsis' }}>{company}</Text>
+          {words.map(line => <Text key={line} hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica', fontSize: wordsSize, lineHeight: 1.25, marginTop: 3 }}>{line}</Text>)}
+        </View>
       </View>
     </View>
   )

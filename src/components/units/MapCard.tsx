@@ -1,0 +1,71 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
+import { BusinessForm } from '@/components/setup/BusinessForm'
+import { Card } from '@/components/ui/Card'
+import { UnitMap } from '@/components/units/UnitMap'
+import { BUSINESS_SAVED, loadBusiness, type Business } from '@/lib/business'
+import { inYard, isOut, type Unit } from '@/lib/units'
+
+interface MapCardProps {
+  units: Unit[]
+  overdue: Set<string>
+  /** Where unit pages live, such as /dashboard/units. */
+  base: string
+  className?: string
+}
+
+/** The map on Today. Always there, even before the first unit is out. */
+export function MapCard({ units, overdue, base, className }: MapCardProps) {
+  const { profile } = useAuth()
+  const { t } = useLanguage()
+  const supabase = useMemo(() => createClient(), [])
+  /** Null while it is not known. Then there is no yard to show or change. */
+  const [business, setBusiness] = useState<Business | null>(null)
+  const [editing, setEditing] = useState(false)
+  const companyId = profile?.company_id
+
+  useEffect(() => {
+    if (!companyId) return
+    const load = () => loadBusiness(supabase, companyId).then(loaded => { if (loaded && loaded !== 'missing') setBusiness(loaded) })
+    load()
+    window.addEventListener(BUSINESS_SAVED, load)
+    return () => window.removeEventListener(BUSINESS_SAVED, load)
+  }, [supabase, companyId])
+
+  const out = useMemo(() => units.filter(isOut), [units])
+  const inYardCount = units.filter(inYard).length
+  const lat = business?.yard_lat ?? null
+  const lng = business?.yard_lng ?? null
+  const yard = useMemo(() => (lat === null || lng === null ? null : { lat, lng, count: inYardCount }), [lat, lng, inYardCount])
+  const noSpot = out.filter(u => u.lat === null).length
+
+  return (
+    <Card
+      title={t('home.whereUnits')}
+      className={className}
+      aside={business && <button type="button" onClick={() => setEditing(true)} className="shrink-0 py-1 text-base font-semibold text-ink underline underline-offset-4">{t(yard ? 'home.changeYard' : 'home.setYard')}</button>}
+    >
+      <UnitMap units={out} base={base} overdue={overdue} yard={yard} scrollPast className="h-[300px] lg:h-[clamp(340px,50dvh,760px)]" />
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
+        {[
+          { label: t('unit.filter.out'), color: 'bg-ink', count: out.length },
+          { label: t('unit.filter.yard'), color: 'bg-ok', count: inYardCount },
+          { label: t('unit.filter.overdue'), color: 'bg-alert', count: overdue.size },
+          { label: t('unit.filter.work'), color: 'bg-accent', count: units.filter(u => u.condition !== 'ok').length },
+        ].map(({ label, color, count }) => (
+          <span key={label} className="inline-flex items-center gap-2">
+            <span aria-hidden className={`h-3.5 w-3.5 rounded-full ${color}`} />
+            {label} {count}
+          </span>
+        ))}
+      </div>
+      {units.length === 0 && <p className="mt-3 text-[15px] text-muted">{t('home.mapEmpty')}</p>}
+      {noSpot > 0 && <p className="mt-3 text-[15px] text-muted">{t(noSpot === 1 ? 'unit.noSpotOne' : 'unit.noSpotCount').replace('{count}', String(noSpot))} {t('unit.noSpots')}</p>}
+      {editing && business && <BusinessForm business={business} onClose={() => setEditing(false)} />}
+    </Card>
+  )
+}

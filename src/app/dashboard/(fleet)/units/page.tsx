@@ -14,7 +14,7 @@ import { chip, field } from '@/components/trucks/styles'
 import { StickerForm } from '@/components/stickers/StickerForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
 import { UnitMap } from '@/components/units/UnitMap'
-import { inYard, isOut, loadUnits, unitState, unitStateChip, type Unit } from '@/lib/units'
+import { MAX_NEW_UNITS, inYard, isOut, loadUnits, unitState, unitStateChip, type Unit } from '@/lib/units'
 import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
 import type { Client } from '@/types'
 
@@ -35,7 +35,8 @@ export default function UnitsPage() {
   const [search, setSearch] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [view, setView] = useState<'list' | 'map'>('list')
-  const [adding, setAdding] = useState(false)
+  /** How many new units the open form starts with. Null when it is closed. */
+  const [adding, setAdding] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   /** The units to make QR stickers for, while that is open. */
   const [stickersFor, setStickersFor] = useState<Unit[] | null>(null)
@@ -46,8 +47,11 @@ export default function UnitsPage() {
   useEffect(() => {
     if (!companyId) return
     load()
-    // Today links straight to the overdue ones
-    if (new URLSearchParams(window.location.search).has('overdue')) setFilter('overdue')
+    // Today links straight to the overdue ones, and to adding the units they said they have
+    const query = new URLSearchParams(window.location.search)
+    if (query.has('overdue')) setFilter('overdue')
+    const add = Number(query.get('add'))
+    if (Number.isInteger(add) && add > 0) setAdding(Math.min(add, MAX_NEW_UNITS))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId])
 
@@ -82,7 +86,7 @@ export default function UnitsPage() {
       p_numbers: numbers, p_kind: kind, p_customer: place?.customer ?? null, p_client: place?.clientId ?? null, p_address: place?.address ?? null,
     })
     if (error) return error.code === '23505' ? 'used' : 'failed'
-    setAdding(false)
+    setAdding(null)
     setNotice(numbers.length === 1 ? t('unit.addedOne') : t('unit.added').replace('{count}', String(numbers.length)))
     const loaded = await load()
     const added = (loaded ?? []).filter(u => u.qr_token && numbers.includes(u.number))
@@ -113,7 +117,7 @@ export default function UnitsPage() {
         action={
           <div className="flex flex-wrap gap-3">
             {units[0]?.qr_token && <button onClick={() => setStickersFor(units)} className={outlineButton}><QrCode size={20} aria-hidden /> {t('sticker.title')}</button>}
-            <button onClick={() => { setNotice(''); setAdding(true) }} className={primaryButton}><Plus size={20} aria-hidden /> {t('unit.add')}</button>
+            <button onClick={() => { setNotice(''); setAdding(1) }} className={primaryButton}><Plus size={20} aria-hidden /> {t('unit.add')}</button>
           </div>
         }
       />
@@ -147,7 +151,7 @@ export default function UnitsPage() {
           )}
 
           {view === 'list' && (
-            <div className="space-y-3">
+            <div className="fill-grid">
               {rows.length === 0 && <Card><p className="text-lg text-muted">{t('unit.noMatch')}</p></Card>}
               {rows.map(unit => {
                 const state = unitState(unit)
@@ -165,14 +169,14 @@ export default function UnitsPage() {
                   </Link>
                 )
               })}
-              {rows.length < matches.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} w-full`}>{t('unit.seeAll').replace('{count}', String(matches.length))}</button>}
+              {rows.length < matches.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} col-span-full`}>{t('unit.seeAll').replace('{count}', String(matches.length))}</button>}
             </div>
           )}
         </>
       )}
 
       {stickersFor && <StickerForm units={stickersFor} onClose={() => setStickersFor(null)} />}
-      {adding && <UnitForm offerStickers={units.length === 0 || !!units[0].qr_token} customers={customers} onClose={() => setAdding(false)} onSave={addUnits} />}
+      {adding !== null && <UnitForm startCount={adding} offerStickers={units.length === 0 || !!units[0].qr_token} customers={customers} onClose={() => setAdding(null)} onSave={addUnits} />}
     </div>
   )
 }

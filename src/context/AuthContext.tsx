@@ -14,6 +14,8 @@ interface AuthContextValue {
   /** What kind of business it is. Decides if the trucking screens show. */
   industry: Industry | null
   loading: boolean
+  /** Gets the name and company again after they were changed. */
+  reloadProfile: () => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -24,6 +26,7 @@ const AuthContext = createContext<AuthContextValue>({
   accountType: null,
   industry: null,
   loading: true,
+  reloadProfile: async () => {},
   signOut: async () => {},
 })
 
@@ -77,9 +80,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function fetchProfile(userId: string) {
     const load = (columns: string) => supabase.from('users').select(`*, companies(${columns})`).eq('id', userId).single()
-    let { data, error } = await load('account_type, name, industry')
+    let { data, error } = await load('account_type, name, industry, logo_url')
     // Migration 021 has not been run yet
-    if (error?.code === '42703') ({ data, error } = await load('account_type, name'))
+    if (error?.code === '42703') ({ data, error } = await load('account_type, name, logo_url'))
     if (data) {
       loadedUserId.current = userId
       const loaded = data as unknown as User & { companies?: { account_type?: AccountType; industry?: Industry } }
@@ -100,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo<AuthContextValue>(
-    () => ({ supabaseUser, profile, role: profile?.role ?? null, accountType, industry, loading, signOut }),
+    () => ({ supabaseUser, profile, role: profile?.role ?? null, accountType, industry, loading, reloadProfile: async () => { if (supabaseUser) await fetchProfile(supabaseUser.id) }, signOut }),
     [supabaseUser, profile, accountType, industry, loading]
   )
 

@@ -7,6 +7,7 @@ import { User, DollarSign, Building2, Sparkles, ArrowUpRight, Check, Copy, Globe
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { hasTrucking } from '@/lib/industry'
+import { uploadLogo } from '@/lib/logo'
 import { useLanguage } from '@/context/LanguageContext'
 import { daysLeftInTrial } from '@/lib/plan-limits'
 import type { Company, Plan } from '@/types'
@@ -17,7 +18,7 @@ import { CheckListCard } from '@/components/trucks/CheckListCard'
 export default function SoloSettingsPage() {
   const { profile, industry, signOut } = useAuth()
   const trucking = hasTrucking(industry)
-  const { lang, setLang } = useLanguage()
+  const { lang, setLang, t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
 
   const [company, setCompany] = useState<Company | null>(null)
@@ -134,22 +135,13 @@ export default function SoloSettingsPage() {
     flash('Company info saved')
   }
 
-  async function uploadLogo(file: File) {
-    if (file.size > 2 * 1024 * 1024) { flash('Logo must be under 2 MB.'); return }
+  async function changeLogo(file: File) {
     setUploadingLogo(true)
-    try {
-      const ext = file.name.split('.').pop()
-      const path = `${profile!.company_id}/logo.${ext}`
-      const { data } = await supabase.storage.from('company-logos').upload(path, file, { upsert: true, contentType: file.type })
-      if (data) {
-        const { data: { publicUrl } } = supabase.storage.from('company-logos').getPublicUrl(data.path)
-        await supabase.from('companies').update({ logo_url: publicUrl }).eq('id', profile!.company_id)
-        setLogoUrl(publicUrl)
-        flash('Logo saved')
-      }
-    } finally {
-      setUploadingLogo(false)
-    }
+    const saved = await uploadLogo(supabase, profile!.company_id, file)
+    setUploadingLogo(false)
+    if (typeof saved === 'string') return flash(t(saved === 'unreadable' ? 'photo.unreadable' : 'photo.saveError'))
+    setLogoUrl(saved.url)
+    flash('Logo saved')
   }
 
   async function removeLogo() {
@@ -346,9 +338,9 @@ export default function SoloSettingsPage() {
                   {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace' : 'Upload Logo'}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                    accept="image/*"
                     className="hidden"
-                    onChange={e => { const f = e.target.files?.[0]; if (f) uploadLogo(f) }}
+                    onChange={e => { const f = e.target.files?.[0]; if (f) changeLogo(f) }}
                     disabled={uploadingLogo}
                   />
                 </label>
@@ -362,7 +354,7 @@ export default function SoloSettingsPage() {
                   </button>
                 )}
               </div>
-              <p className="text-[10px] text-gray-400">PNG, JPG, SVG · Max 2 MB · appears on invoices</p>
+              <p className="text-[10px] text-gray-400">Appears on invoices</p>
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { BottomNav, useHasBottomNav } from '@/components/driver/BottomNav'
+import { BottomNav } from '@/components/driver/BottomNav'
 import { useAuth } from '@/context/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Sidebar } from '@/components/dispatcher/Sidebar'
@@ -18,7 +18,6 @@ import { Logo } from '@/components/ui/Logo'
 function DriverLayoutInner({ children }: { children: React.ReactNode }) {
   const { profile, signOut, accountType, industry, loading } = useAuth()
   const { t } = useLanguage()
-  const bottomNav = useHasBottomNav()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const pathname = usePathname()
@@ -64,13 +63,12 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
 
   if (accountType === 'solo') {
     return (
-      <div className="flex h-full min-h-screen">
+      <div className="flex min-h-screen">
         <Sidebar />
-        <main className={`flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 ${bottomNav ? 'pb-28 md:pb-6' : 'pb-6'}`}>
+        <main className="flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] pb-28 md:pt-0 md:pb-6">
           <DemoBanner />
-          <div className="mx-auto w-full max-w-2xl"><TruckingPageGuard>{children}</TruckingPageGuard></div>
+          <div className="w-full"><TruckingPageGuard>{children}</TruckingPageGuard></div>
         </main>
-        <BottomNav />
       </div>
     )
   }
@@ -138,7 +136,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
-      <main className="mx-auto w-full max-w-2xl flex-1 pb-28">
+      <main className="w-full flex-1 pb-28">
         <TruckingPageGuard>{children}</TruckingPageGuard>
       </main>
 

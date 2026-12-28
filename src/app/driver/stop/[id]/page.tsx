@@ -10,10 +10,11 @@ import { hasTrucking } from '@/lib/industry'
 import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
+import { directionsTo } from '@/components/driver/StopList'
 import { StopPhoto } from '@/components/photos/StopPhoto'
 import { UnitPicker } from '@/components/units/UnitPicker'
-import { formatTime, mapsUrl } from '@/lib/format'
-import { byTime } from '@/lib/stops'
+import { formatTime } from '@/lib/format'
+import { byRoute } from '@/lib/stops'
 import { isMissingTable, loadTruckBoard, todayTruck } from '@/lib/trucks'
 import { byNumber, currentSpot, isOut, loadUnits, recordUnits, undoUnits, unitsAtJob, type Unit, type UnitAction } from '@/lib/units'
 import type { AssignmentStatus, Dispatch } from '@/types'
@@ -29,6 +30,7 @@ const placeOf = (job: StopJob) => ({
 interface Stop {
   id: string
   status: AssignmentStatus
+  route_order?: number | null
   dispatches: StopJob
 }
 
@@ -66,7 +68,7 @@ export default function DriverStopPage() {
     const [stopsRes, ticketRes, loadedUnits, savedRes] = await Promise.all([
       supabase
         .from('dispatch_assignments')
-        .select('id, status, dispatches!inner(*, clients(name, contact_phone, address))')
+        .select('*, dispatches!inner(*, clients(name, contact_phone, address))')
         .eq('driver_id', driverId!)
         .in('dispatches.status', ['pending', 'active']),
       supabase.from('load_tickets').select('id').eq('driver_id', driverId!).eq('dispatch_id', id).limit(1),
@@ -79,7 +81,7 @@ export default function DriverStopPage() {
     }
     const all = (stopsRes.data ?? []) as unknown as Stop[]
     const date = all.find(s => s.dispatches.id === id)?.dispatches.scheduled_date
-    setStops(all.filter(s => s.dispatches.scheduled_date === date).sort((a, b) => byTime(a.dispatches, b.dispatches)))
+    setStops(all.filter(s => s.dispatches.scheduled_date === date).sort((a, b) => byRoute({ ...a.dispatches, route_order: a.route_order }, { ...b.dispatches, route_order: b.route_order })))
     setHasTicket((ticketRes.data ?? []).length > 0)
     setUnits(loadedUnits)
     const saved = (savedRes.data ?? []) as unknown as { batch: string; units: { number: string } | null }[]
@@ -166,6 +168,7 @@ export default function DriverStopPage() {
 
   const job = stop.dispatches
   const address = job.job_site_address ?? job.clients?.address ?? null
+  const directions = directionsTo(job, address)
   const phone = job.clients?.contact_phone ?? null
   const done = stop.status === 'completed'
   const nextStop = stops.find((s, i) => i > index && s.status !== 'completed') ?? stops.find(s => s.id !== stop.id && s.status !== 'completed')
@@ -182,8 +185,8 @@ export default function DriverStopPage() {
   ].filter(fact => fact.value)
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-page">
-      <header className="flex flex-col gap-1.5 border-b border-line bg-white px-5 pb-[18px] pt-[max(12px,env(safe-area-inset-top))]">
+    <div className="flex min-h-dvh w-full flex-col bg-page">
+      <header className="flex flex-col gap-1.5 border-b border-line bg-white px-5 lg:px-10 pb-[18px] pt-[max(12px,env(safe-area-inset-top))]">
         <Link href="/driver" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start px-2 text-base font-semibold text-ink">
           <ArrowLeft size={22} aria-hidden /> {t('stop.back')}
         </Link>
@@ -200,10 +203,11 @@ export default function DriverStopPage() {
         {address && <p className="text-base text-muted">{address}</p>}
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 px-5 py-[18px]">
-        {(address || phone) && (
+      <div className={`flex-1 space-y-4 px-5 py-[18px] lg:px-10 ${job.job_type ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0' : ''}`}>
+        <div className="flex min-w-0 flex-col gap-4">
+        {(directions || phone) && (
           <div className="flex gap-3">
-            {address && <a href={mapsUrl(address)} target="_blank" rel="noopener noreferrer" className={`${outlineButton} min-h-12 flex-1 !px-3`}>{t('stop.directions')}</a>}
+            {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={`${outlineButton} min-h-12 flex-1 !px-3`}>{t('stop.directions')}</a>}
             {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className={`${outlineButton} min-h-12 flex-1 !px-3`}>{t('stop.call')}</a>}
           </div>
         )}
@@ -240,13 +244,16 @@ export default function DriverStopPage() {
             </div>
           )}
         </section>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-4">
         {pickUnits && <UnitPicker likely={choices.likely} all={choices.all} picked={picked} wanted={job.unit_count} onChange={setPicked} />}
 
         {job.job_type && profile && <StopPhoto key={job.id} jobId={job.id} userId={profile.id} />}
+        </div>
       </div>
 
-      <footer className="sticky bottom-0 space-y-3 border-t border-line bg-white px-5 pt-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <footer className="sticky bottom-0 space-y-3 border-t border-line bg-white px-5 pt-3.5 lg:px-10 pb-[max(24px,env(safe-area-inset-bottom))]">
         {problem && <p role="alert" className="text-center text-[17px] font-semibold text-alert">{problem}</p>}
         {done ? (
           <>

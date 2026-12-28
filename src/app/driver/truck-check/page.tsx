@@ -199,7 +199,7 @@ export default function TruckCheckPage() {
 
   if (trucks.length === 0) {
     return (
-      <div className="mx-auto max-w-lg p-5 pb-28">
+      <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9">
         <PageHeader title={t('check.title')} />
         <div className="space-y-5 rounded-card border border-line bg-white p-5">
           <p className="text-lg text-ink">{t(isManager ? 'check.noTrucksOwner' : 'check.noTrucks')}</p>
@@ -212,7 +212,7 @@ export default function TruckCheckPage() {
   // The first time, the owner picks the list instead of getting ours
   if (isManager && !lists.truck) {
     return (
-      <div className="mx-auto max-w-lg p-5 pb-28">
+      <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9">
         <PageHeader title={t('check.title')} subtitle={t('check.subtitle')} />
         <CheckListCard onSaved={load} />
       </div>
@@ -226,13 +226,13 @@ export default function TruckCheckPage() {
   ].map(g => ({ ...g, items: items.filter(i => i.group === g.group) })).filter(g => g.items.length > 0)
 
   return (
-    <div className="mx-auto max-w-lg p-5 pb-28">
+    <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9">
       <PageHeader title={t('check.title')} subtitle={t('check.subtitle')} />
       <div className="space-y-5">
         <fieldset className="rounded-card border border-line bg-white p-4">
           <legend className="sr-only">{t('check.which')}</legend>
           <p aria-hidden className="mb-3 text-lg font-bold text-ink">{t('check.which')}</p>
-          <div className="space-y-2.5">
+          <div className="fill-grid">
             {trucks.map(tr => {
               const state = truckState(tr, board.problems)
               const usable = canDrive(state)
@@ -256,6 +256,7 @@ export default function TruckCheckPage() {
           )}
         </fieldset>
 
+        <div className="fill-grid !gap-5 items-start">
         {groups.map(({ group, title, yes, no, items: rows }) => (
           <section key={group} className="rounded-card border border-line bg-white p-4">
             <h2 className="mb-1 text-lg font-bold text-ink">{title}</h2>
@@ -282,6 +283,7 @@ export default function TruckCheckPage() {
             </div>
           </section>
         ))}
+        </div>
 
         {truck && (
           <section className="space-y-5 rounded-card border border-line bg-white p-4">

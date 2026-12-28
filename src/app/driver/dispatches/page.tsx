@@ -24,7 +24,7 @@ export default function DriverDispatchesPage() {
   async function loadData() {
     const { data } = await supabase
       .from('dispatch_assignments')
-      .select('status, dispatches!inner(*, clients(name))')
+      .select('*, dispatches!inner(*, clients(name))')
       .eq('driver_id', profile!.id)
       .gte('dispatches.scheduled_date', localToday())
       .in('dispatches.status', ['pending', 'active'])
@@ -41,7 +41,7 @@ export default function DriverDispatchesPage() {
   }, {})
 
   return (
-    <div className="mx-auto max-w-2xl p-5 pb-28">
+    <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9">
       <PageHeader title={t('stop.assigned')} />
       {stops.length === 0 ? (
         <p className="rounded-card border border-line bg-white p-6 text-lg text-muted">{t('stop.none')}</p>

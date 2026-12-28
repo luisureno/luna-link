@@ -57,7 +57,7 @@ export default function DriverSettingsPage() {
   }
 
   return (
-    <div className="p-4 pb-28 space-y-5 max-w-lg mx-auto">
+    <div className="p-4 pb-28 space-y-5 md:p-6 md:pb-28 lg:px-10">
       <h1 className="text-xl font-semibold text-gray-900">{t('settings.title')}</h1>
 
       {/* Profile */}

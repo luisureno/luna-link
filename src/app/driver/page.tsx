@@ -11,10 +11,14 @@ import { DayStartModal } from '@/components/DayStartModal'
 import type { LoadTicket, CheckIn, PreTripInspection, FuelLog } from '@/types'
 import { makeRepeatJobs } from '@/lib/repeats'
 import { formatDate, localToday, startOfToday } from '@/lib/format'
-import { StopList, toDriverStops, type DriverStop } from '@/components/driver/StopList'
+import { StopList, addressOf, directionsTo, toDriverStops, type DriverStop } from '@/components/driver/StopList'
 import { AppLoader } from '@/components/AppLoader'
-import { primaryButton } from '@/components/ui/buttons'
-import { OverdueUnits } from '@/components/units/OverdueUnits'
+import { primaryButton, smallButton } from '@/components/ui/buttons'
+import { canPlan, isLeft, needsPlan } from '@/lib/day-route'
+import { MapCard } from '@/components/units/MapCard'
+import { DayNumbers } from '@/components/today/DayNumbers'
+import { TodayHero, heroButton, heroSecond } from '@/components/today/TodayHero'
+import { useUnits } from '@/components/units/useUnits'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { SetupGuide } from '@/components/setup/SetupGuide'
 import { TodayTruck } from '@/components/trucks/TodayTruck'
@@ -28,6 +32,7 @@ export default function DriverTodayPage() {
   const isSolo = accountType === 'solo'
   const trucking = hasTrucking(industry)
   const supabase = useMemo(() => createClient(), [])
+  const unitsNow = useUnits(isSolo && !trucking ? profile?.company_id : null)
   const today = localToday()
 
   const [tickets, setTickets] = useState<LoadTicket[]>([])
@@ -112,7 +117,7 @@ export default function DriverTodayPage() {
         .gte('logged_at', startOfToday()),
       supabase
         .from('dispatch_assignments')
-        .select('status, dispatches!inner(*, clients(name))')
+        .select('*, dispatches!inner(*, clients(name, address))')
         .eq('driver_id', id)
         .eq('dispatches.scheduled_date', today)
         .in('dispatches.status', ['pending', 'active']),
@@ -170,10 +175,36 @@ export default function DriverTodayPage() {
 
   if (authLoading || loading) return <AppLoader message="Loading your day…" />
 
+  const left = dispatches.filter(isLeft)
+  const next = left[0]
+  const directions = next && directionsTo(next, addressOf(next))
+  const headline = left.length > 0
+    ? t(left.length === 1 ? 'today.stopLeft' : 'today.stopsLeft').replace('{count}', String(left.length))
+    : t(dispatches.length > 0 ? 'today.allDone' : 'today.nothing')
+
   return (
-    <div className="p-4 pb-28 space-y-4">
+    <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9 space-y-4 lg:space-y-5">
+      {!trucking && (
+        <TodayHero
+          headline={headline}
+          detail={next && !needsPlan(dispatches) && (
+            <Link href={`/driver/stop/${next.id}`} className="break-words">
+              {t('stop.next')}: <span className="font-semibold underline underline-offset-4">{next.clients?.name ?? next.client_name ?? t('stop.customer')}</span>{addressOf(next) && `, ${addressOf(next)}`}
+            </Link>
+          )}
+        >
+          {needsPlan(dispatches) ? <Link href="/driver/route?plan=1" className={heroButton}>{t('route.plan')}</Link>
+            : next ? directions
+              ? <a href={directions} target="_blank" rel="noopener noreferrer" className={heroButton}>{t(left.length === dispatches.length ? 'route.start' : 'route.nextStop')}</a>
+              : <Link href={`/driver/stop/${next.id}`} className={heroButton}>{t('route.open')}</Link>
+            : isSolo && <Link href="/dashboard/solo/jobs?new=1" className={heroButton}>{t('home.newJob')}</Link>}
+          {(canPlan(dispatches) && !needsPlan(dispatches) || (isSolo && dispatches.length === 0 && !!unitsNow?.overdue.size)) && <Link href="/driver/route" className={heroSecond}>{t(dispatches.length > 0 ? 'route.see' : 'route.fromLate')}</Link>}
+        </TodayHero>
+      )}
+      {!trucking && isSolo && profile && <DayNumbers companyId={profile.company_id} unitsNow={unitsNow} />}
+
       {/* Welcome header */}
-      <div>
+      {trucking && <div>
         <h1 className="text-[26px] font-bold leading-tight tracking-[-0.5px] text-ink">{greeting}, {firstName}</h1>
         <div className="mt-1 flex items-center gap-2.5">
           <span aria-hidden className="h-1 w-5 rounded-full bg-accent" />
@@ -182,7 +213,7 @@ export default function DriverTodayPage() {
         {isSolo && companyName && (
           <p className="text-sm text-gray-500 mt-0.5">{companyName}</p>
         )}
-      </div>
+      </div>}
 
       <SetupGuide />
 
@@ -227,20 +258,24 @@ export default function DriverTodayPage() {
       )}
 
       <TodayTruck checked={!!inspection} />
-      {isSolo && <OverdueUnits />}
       {isSolo && <ProblemReports />}
 
-      {(!trucking || isSolo || dispatches.length > 0) && (
+      {/* Side by side on a wide screen. With no stops the map takes the whole row. */}
+      <div className={`space-y-4 lg:gap-5 lg:space-y-0 ${unitsNow && dispatches.length > 0 ? 'lg:grid lg:grid-cols-[2fr_3fr] lg:items-start' : ''}`}>
+      {(trucking ? isSolo || dispatches.length > 0 : dispatches.length > 0) && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold tracking-[-0.3px] text-ink">{t('stop.yourStops')}</h2>
-            {isSolo && <Link href="/dashboard/solo/jobs?new=1" className={primaryButton}>{t('home.newJob')}</Link>}
+            {isSolo && (trucking || dispatches.length > 0) && <Link href="/dashboard/solo/jobs?new=1" className={trucking ? primaryButton : smallButton}>{t('home.newJob')}</Link>}
           </div>
           {dispatches.length > 0
             ? <StopList stops={dispatches} />
             : <p className="rounded-card border border-line bg-white p-5 text-base text-muted">{t('stop.noneToday')}</p>}
         </section>
       )}
+
+      {unitsNow && <MapCard {...unitsNow} base="/dashboard/solo/units" />}
+      </div>
 
       {/* Status pill */}
       {!isSolo && trucking && (

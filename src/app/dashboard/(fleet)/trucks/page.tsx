@@ -80,7 +80,7 @@ export default function TrucksPage() {
         action={<button onClick={() => setOpen(true)} className={primaryButton}><Plus size={20} aria-hidden /> {t('truck.add')}</button>}
       />
 
-      <div className="space-y-3">
+      <div className="fill-grid">
         {data.trucks.length === 0 && <Card><p className="text-lg text-muted">{t('truck.empty')}</p></Card>}
         {data.trucks.map(truck => {
           const state = truckState(truck, data.problems)
@@ -104,9 +104,8 @@ export default function TrucksPage() {
             </Link>
           )
         })}
-
-        <CheckListCard className="!mt-7" />
       </div>
+      <CheckListCard className="mt-7" />
 
       {open && <TruckForm onClose={() => setOpen(false)} onSave={addTruck} />}
     </div>

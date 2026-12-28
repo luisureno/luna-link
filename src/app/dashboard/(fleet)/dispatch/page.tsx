@@ -204,6 +204,7 @@ export default function JobsPage() {
           {groups.map(group => (
             <section key={group.key} className="space-y-3">
               <h2 className="text-lg font-bold text-ink">{group.title}</h2>
+              <div className="fill-grid">
               {group.jobs.map(job => {
                 const state: State = isJobDone(job) ? 'done' : job.scheduled_date < today ? 'late' : 'planned'
                 const customer = job.clients?.name ?? job.client_name ?? t('stop.customer')
@@ -234,6 +235,7 @@ export default function JobsPage() {
                   </article>
                 )
               })}
+              </div>
             </section>
           ))}
         </div>

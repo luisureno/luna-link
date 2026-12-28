@@ -9,12 +9,12 @@ import { useLanguage } from '@/context/LanguageContext'
 import { AppLoader } from '@/components/AppLoader'
 import { SetupGuide } from '@/components/setup/SetupGuide'
 import { ProblemReports } from '@/components/units/ProblemReports'
-import { UnitMap } from '@/components/units/UnitMap'
+import { MapCard } from '@/components/units/MapCard'
 import { Card } from '@/components/ui/Card'
-import { PageHeader } from '@/components/ui/PageHeader'
+import { TodayHero, heroButton, heroSecond } from '@/components/today/TodayHero'
 import { StopRow } from '@/components/ui/StopRow'
-import { outlineButton, primaryButton, smallButton } from '@/components/ui/buttons'
-import { formatDate, formatTime, localToday, startOfToday } from '@/lib/format'
+import { primaryButton, smallButton } from '@/components/ui/buttons'
+import { formatTime, localToday, startOfToday } from '@/lib/format'
 import { byTime, isJobDone, labelStops } from '@/lib/stops'
 import { jobSummary } from '@/lib/jobs'
 import { daysOverdue, loadRepeats, makeRepeatJobs, type RepeatJob } from '@/lib/repeats'
@@ -63,7 +63,7 @@ function SummaryCard({ label, value, note }: { label: string; value: string; not
 
 export default function TodayPage() {
   const { profile, industry } = useAuth()
-  const { t, lang } = useLanguage()
+  const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [today, setToday] = useState<Today | null>(null)
   const [failed, setFailed] = useState(false)
@@ -140,7 +140,6 @@ export default function TodayPage() {
   if (!today) return <AppLoader />
 
   const { jobs, startedJobIds, toReview, toBill, truckProblems, openProblems, units } = today
-  const onMap = outUnits.some(u => u.lat !== null)
   const done = jobs.filter(isJobDone).length
   const left = jobs.length - done
   const stops = labelStops(jobs, isJobDone, job => startedJobIds.has(job.id))
@@ -170,23 +169,15 @@ export default function TodayPage() {
     ] : []),
   ]
 
-  const weekday = new Date().toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long' })
   const jobsNote = jobs.length === 0 ? t('home.noJobs') : left === 0 ? t('home.allDone') : t('home.stillToDo').replace('{count}', String(left))
 
   return (
     <div>
-      <PageHeader
-        title={t('sidebar.today')}
-        subtitle={`${weekday}, ${formatDate(new Date())}`}
-        action={
-          <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard/units" className={outlineButton}>{t('home.scan')}</Link>
-            <Link href="/dashboard/dispatch?new=1" className={primaryButton}>{t('home.newJob')}</Link>
-          </div>
-        }
-      />
-
       <div className="space-y-4 md:space-y-5">
+        <TodayHero headline={jobs.length === 0 ? t('today.nothing') : left === 0 ? t('today.allDone') : t(left === 1 ? 'today.jobLeft' : 'today.jobsLeft').replace('{count}', String(left))}>
+          <Link href="/dashboard/dispatch?new=1" className={heroButton}>{t('home.newJob')}</Link>
+          <Link href="/dashboard/units" className={heroSecond}>{t('home.scan')}</Link>
+        </TodayHero>
         <SetupGuide />
         <ProblemReports />
         <div className="@container">
@@ -206,26 +197,7 @@ export default function TodayPage() {
         </div>
 
         <div className="flex flex-wrap items-start gap-5">
-          <Card title={t('home.whereUnits')} className="flex-[999_1_440px]">
-            {onMap ? <UnitMap units={outUnits} base="/dashboard/units" overdue={overdue} /> : (
-              <div className="flex min-h-[200px] items-center justify-center rounded-control bg-fill p-5">
-                <p className="max-w-sm text-center text-base font-semibold text-ink">{t(units.length === 0 ? 'home.mapEmpty' : 'unit.noSpots')}</p>
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
-              {[
-                { label: t('unit.filter.out'), color: 'bg-ink', count: outUnits.length },
-                { label: t('unit.filter.yard'), color: 'bg-ok', count: units.filter(inYard).length },
-                { label: t('unit.filter.overdue'), color: 'bg-alert', count: overdue.size },
-                { label: t('unit.filter.work'), color: 'bg-accent', count: units.filter(u => u.condition !== 'ok').length },
-              ].map(({ label, color, count }) => (
-                <span key={label} className="inline-flex items-center gap-2">
-                  <span aria-hidden className={`h-3.5 w-3.5 rounded-full ${color}`} />
-                  {label} {count}
-                </span>
-              ))}
-            </div>
-          </Card>
+          <MapCard units={units} overdue={overdue} base="/dashboard/units" className="flex-[999_1_440px]" />
 
           <Card
             title={t('home.nextStops')}
