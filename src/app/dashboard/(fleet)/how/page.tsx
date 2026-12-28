@@ -18,7 +18,7 @@ export default function HowPage() {
   return (
     <div>
       <PageHeader title={t('how.title')} subtitle={t('how.subtitle')} />
-      <div ref={list} className="grid gap-5 sm:grid-cols-2">
+      <div ref={list} className="fill-grid !gap-5">
         {HOW_CLIPS.map((clip, i) => (
           <section key={clip} className="flex flex-col rounded-card border border-line bg-white p-5">
             <h2 className="text-xl font-bold tracking-[-0.3px] text-ink">{i + 1}. {t(`how.${clip}`)}</h2>

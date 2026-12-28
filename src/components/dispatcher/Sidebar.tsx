@@ -1,19 +1,24 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X } from 'lucide-react'
+import { ClipboardList, Ellipsis, House, ReceiptText, Toilet, Users } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { BRAND } from '@/lib/brand'
 import { Logo } from '@/components/ui/Logo'
 
+/** Words that only show while the strip is open. It opens over the page. */
+const whenOpen = 'whitespace-nowrap opacity-0 transition-opacity group-hover/menu:opacity-100 group-has-focus-visible/menu:opacity-100'
+
+/**
+ * The main menu. Phones: a bar at the bottom. Computers: a strip of icons that opens with names while the mouse or keyboard is on it.
+ * Tablets cannot hover, so their icons keep a small name underneath.
+ */
 export function Sidebar() {
   const pathname = usePathname()
   const { profile, accountType } = useAuth()
   const { t } = useLanguage()
-  const [open, setOpen] = useState(false)
 
   const isSolo = accountType === 'solo'
   const base = isSolo ? '/dashboard/solo' : '/dashboard'
@@ -21,12 +26,12 @@ export function Sidebar() {
   const moreHref = `${base}/more`
 
   const navItems = [
-    { href: homeHref, label: t('sidebar.today') },
-    { href: isSolo ? `${base}/jobs` : `${base}/dispatch`, label: t('sidebar.jobs') },
-    { href: `${base}/clients`, label: t('sidebar.customers') },
-    { href: `${base}/units`, label: t('sidebar.units') },
-    { href: `${base}/invoices`, label: t('sidebar.billing') },
-    { href: moreHref, label: t('sidebar.more') },
+    { href: homeHref, label: t('sidebar.today'), icon: House },
+    { href: isSolo ? `${base}/jobs` : `${base}/dispatch`, label: t('sidebar.jobs'), icon: ClipboardList },
+    { href: `${base}/clients`, label: t('sidebar.customers'), icon: Users },
+    { href: `${base}/units`, label: t('sidebar.units'), icon: Toilet },
+    { href: `${base}/invoices`, label: t('sidebar.billing'), icon: ReceiptText },
+    { href: moreHref, label: t('sidebar.more'), icon: Ellipsis },
   ]
 
   // Pages without their own menu item (tickets, payroll, settings…) live under More.
@@ -37,64 +42,54 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-white h-14 flex items-center justify-between px-4 border-b border-line">
+      {/* Phones: the logo on top, the menu at the bottom */}
+      <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-white h-14 flex items-center px-4 border-b border-line">
         <Link href={homeHref}>
           <Logo className="text-[28px] text-ink" />
         </Link>
-        <button onClick={() => setOpen(true)} className="w-14 h-14 -mr-4 flex items-center justify-center text-ink" aria-label="Open menu">
-          <Menu size={26} />
-        </button>
       </div>
+      <nav className="md:hidden fixed inset-x-0 bottom-0 z-[1500] flex bg-white border-t border-line px-1 pb-[env(safe-area-inset-bottom)]">
+        {navItems.map(({ href, label, icon: Icon }) => {
+          const active = href === activeHref
+          return (
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className="flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-ink">
+              <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? 'bg-ink text-white' : ''}`}><Icon size={24} aria-hidden /></span>
+              {label}
+            </Link>
+          )
+        })}
+      </nav>
 
-      {/* Backdrop */}
-      {open && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/50 z-[1900]"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
-      <aside
-        className={`w-[280px] md:w-(--sidebar) flex-shrink-0 bg-white border-r border-line overflow-y-auto pl-[calc(1rem+env(safe-area-inset-left))] pr-4 lg:pl-[calc(1.25rem+env(safe-area-inset-left))] lg:pr-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col h-dvh fixed left-0 top-0 z-[2000] transition-transform md:visible md:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full invisible'
-        }`}
-      >
-        <div className="px-2 pb-6 flex items-start justify-between">
-          <Link href={homeHref} onClick={() => setOpen(false)}>
-            <Logo className="text-[32px] text-ink" />
-            <p className="mt-1.5 text-sm text-muted">{BRAND.tagline}</p>
+      <aside className="group/menu hidden md:flex w-(--sidebar) hover:w-(--sidebar-open) has-focus-visible:w-(--sidebar-open) hover:shadow-xl has-focus-visible:shadow-xl flex-shrink-0 bg-white border-r border-line overflow-x-hidden overflow-y-auto pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex-col h-dvh fixed left-0 top-0 z-[2000] transition-[width] duration-200 motion-reduce:transition-none">
+        <div className="pb-6">
+          <Link href={homeHref}>
+            <span className="flex h-8 items-end">
+              <Logo className="text-[15px] text-ink transition-[font-size] duration-200 group-hover/menu:text-[32px] group-has-focus-visible/menu:text-[32px]" />
+            </span>
+            <p className={`mt-1.5 text-sm text-muted ${whenOpen}`}>{BRAND.tagline}</p>
           </Link>
-          <button
-            onClick={() => setOpen(false)}
-            className="md:hidden w-11 h-11 -mr-3 flex items-center justify-center text-ink"
-            aria-label="Close menu"
-          >
-            <X size={24} />
-          </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto">
-          {navItems.map(({ href, label }) => {
+        <nav className="flex flex-1 flex-col gap-1">
+          {navItems.map(({ href, label, icon: Icon }) => {
             const active = href === activeHref
             return (
               <Link
                 key={href}
                 href={href}
-                onClick={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3.5 min-h-12 md:min-h-11 rounded-control text-base font-semibold transition-colors ${
+                className={`flex items-center gap-3.5 px-3 min-h-12 shrink-0 last:mt-auto rounded-control text-base font-semibold transition-colors pointer-coarse:flex-col pointer-coarse:justify-center pointer-coarse:gap-1 pointer-coarse:px-0 pointer-coarse:py-2 ${
                   active ? 'bg-ink text-white' : 'text-ink hover:bg-fill'
                 }`}
               >
-                <span aria-hidden className={`w-2 h-2 rounded-full ${active ? 'bg-accent' : 'bg-[#BDBDB8]'}`} />
-                {label}
+                <Icon size={24} aria-hidden className="shrink-0" />
+                <span className={`${whenOpen} pointer-coarse:text-xs pointer-coarse:opacity-100`}>{label}</span>
               </Link>
             )
           })}
         </nav>
 
-        <p className="px-2 pt-4 text-sm text-muted truncate">
+        <p className={`px-2 pt-4 text-sm text-muted truncate ${whenOpen}`}>
           {(profile as any)?.companies?.name ?? ''}
         </p>
       </aside>

@@ -49,7 +49,7 @@ export function MapCard({ units, overdue, base, className }: MapCardProps) {
       className={className}
       aside={business && <button type="button" onClick={() => setEditing(true)} className="shrink-0 py-1 text-base font-semibold text-ink underline underline-offset-4">{t(yard ? 'home.changeYard' : 'home.setYard')}</button>}
     >
-      <UnitMap units={out} base={base} overdue={overdue} yard={yard} scrollPast />
+      <UnitMap units={out} base={base} overdue={overdue} yard={yard} scrollPast className="h-[300px] lg:h-[clamp(340px,50dvh,760px)]" />
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
         {[
           { label: t('unit.filter.out'), color: 'bg-ink', count: out.length },

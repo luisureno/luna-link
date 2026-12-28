@@ -1,5 +1,4 @@
-export const REPORT_KINDS = ['cleaning', 'paper', 'damaged', 'other'] as const
-export type ReportKind = (typeof REPORT_KINDS)[number]
+export type ReportKind = 'cleaning' | 'paper' | 'damaged' | 'other'
 
 export interface UnitReport {
   id: string

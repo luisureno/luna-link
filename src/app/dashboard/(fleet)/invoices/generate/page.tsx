@@ -380,7 +380,7 @@ export default function GenerateInvoicePage() {
     const selectedClient = clients.find(c => c.id === filter.client_id)
 
     return (
-      <div className="max-w-lg mx-auto p-4 pb-24 md:pb-6 space-y-5">
+      <div className="w-full pb-24 md:pb-6 space-y-5">
         <div className="flex items-center gap-3">
           <button onClick={() => router.back()} className="text-gray-500 hover:text-gray-900">
             <ChevronLeft className="w-5 h-5" />
@@ -465,7 +465,7 @@ export default function GenerateInvoicePage() {
   // ── STEP 2: REVIEW LINES ─────────────────────────────────────────────────────
   if (step === 'review') {
     return (
-      <div className="max-w-2xl mx-auto p-4 pb-24 md:pb-6 space-y-4">
+      <div className="w-full pb-24 md:pb-6 space-y-4">
         <div className="flex items-center gap-3">
           <button onClick={() => setStep('filter')} className="text-gray-500 hover:text-gray-900">
             <ChevronLeft className="w-5 h-5" />
@@ -696,7 +696,7 @@ export default function GenerateInvoicePage() {
             </div>
 
             {/* Totals sticky footer */}
-            <div className="sticky bottom-0 bg-white border border-gray-200 rounded-card p-4 shadow-sm space-y-2">
+            <div className="sticky bottom-20 md:bottom-0 bg-white border border-gray-200 rounded-card p-4 shadow-sm space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Lines included</span>
                 <span className="font-medium">{includedLines.length}{customItems.length > 0 ? ` + ${customItems.length} custom` : ''}</span>
@@ -732,7 +732,7 @@ export default function GenerateInvoicePage() {
 
   // ── STEP 3: SUMMARY + CREATE ─────────────────────────────────────────────────
   return (
-    <div className="max-w-lg mx-auto p-4 pb-24 md:pb-6 space-y-4">
+    <div className="w-full pb-24 md:pb-6 space-y-4">
       {!invoiceId ? (
         <>
           <div className="flex items-center gap-3">

@@ -113,7 +113,7 @@ export default function RepeatServicePage() {
       )}
 
       {rows.length === 0 ? <Card><p className="text-lg text-muted">{t('repeat.empty')}</p></Card> : (
-        <div className="space-y-3">
+        <div className="fill-grid">
           {rows.map(repeat => {
             const who = drivers.filter(d => repeat.driver_ids.includes(d.id)).map(d => d.full_name).join(', ')
             return (

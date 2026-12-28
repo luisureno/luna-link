@@ -151,7 +151,7 @@ export default function UnitsPage() {
           )}
 
           {view === 'list' && (
-            <div className="space-y-3">
+            <div className="fill-grid">
               {rows.length === 0 && <Card><p className="text-lg text-muted">{t('unit.noMatch')}</p></Card>}
               {rows.map(unit => {
                 const state = unitState(unit)
@@ -169,7 +169,7 @@ export default function UnitsPage() {
                   </Link>
                 )
               })}
-              {rows.length < matches.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} w-full`}>{t('unit.seeAll').replace('{count}', String(matches.length))}</button>}
+              {rows.length < matches.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} col-span-full`}>{t('unit.seeAll').replace('{count}', String(matches.length))}</button>}
             </div>
           )}
         </>

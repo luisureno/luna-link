@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -30,7 +30,7 @@ export function SetupGuide() {
   const supabase = useMemo(() => createClient(), [])
   const [steps, setSteps] = useState<Step[] | null>(null)
   const [business, setBusiness] = useState<Business | null>(null)
-  const [showAll, setShowAll] = useState(false)
+  const [open, setOpen] = useState(false)
   const [asking, setAsking] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [welcome, setWelcome] = useState(false)
@@ -101,20 +101,44 @@ export function SetupGuide() {
 
   if (!show || hidden || !steps || steps.every(step => step.done)) return null
   const next = steps.find(step => !step.done)
+  const count = t('setup.count').replace('{done}', String(steps.filter(step => step.done).length)).replace('{total}', String(steps.length))
+  const greeting = welcome && (
+    <Modal title={t('setup.welcome').replace('{name}', profile!.full_name.split(' ')[0])} onClose={() => setWelcome(false)}>
+      <div className="space-y-5 p-5">
+        <p className="text-base text-ink">{t('setup.welcomeText')}</p>
+        <div className="flex flex-col gap-3">
+          <Link href={`${base}/how`} onClick={() => setWelcome(false)} className={`${primaryButton} w-full`}>{t('setup.watch')}</Link>
+          <button onClick={() => { setWelcome(false); setOpen(true) }} className={`${outlineButton} w-full`}>{t('setup.start')}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+
+  // One thin line until someone opens it, so the day itself comes first
+  if (!open) {
+    return (
+      <>
+        <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-card border border-line bg-white px-5 py-2.5 text-left hover:bg-fill/50">
+          <span className="min-w-0 text-base font-semibold text-ink">{t('setup.title')} <span className="whitespace-nowrap font-normal text-muted">· {count}</span></span>
+          <ChevronDown size={22} aria-hidden className="shrink-0 text-muted" />
+        </button>
+        {greeting}
+      </>
+    )
+  }
 
   return (
     <section aria-labelledby="setup-title" className="rounded-card border border-line bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="setup-title" className="text-xl font-bold tracking-[-0.3px] text-ink">{t('setup.title')}</h2>
-          <p className="text-[15px] text-muted">{t('setup.count').replace('{done}', String(steps.filter(step => step.done).length)).replace('{total}', String(steps.length))}</p>
+          <p className="text-[15px] text-muted">{count}</p>
         </div>
         <button onClick={hide} className="min-h-11 shrink-0 text-[15px] font-semibold text-ink underline underline-offset-4">{t('setup.hide')}</button>
       </div>
 
-      <ol className="mt-3 space-y-2">
+      <ol className="fill-grid mt-3">
         {steps.map((step, i) => {
-          if (!showAll && step !== next) return null
           const look = `flex min-h-14 w-full items-center gap-3 rounded-control border px-3.5 py-2.5 text-left hover:bg-fill/50 ${step === next ? 'border-ink' : 'border-line'}`
           const name = step.progress ? t(`setup.${step.key}Many`).replace('{total}', String(step.progress.total)) : t(`setup.${step.key}`)
           const note = step.progress ? t('setup.added').replace('{added}', String(step.progress.added)).replace('{total}', String(step.progress.total)) : t(`setup.${step.key}Text`)
@@ -133,21 +157,11 @@ export function SetupGuide() {
           return <li key={step.key}>{step.href ? <Link href={step.href} className={look}>{inside}</Link> : <button type="button" onClick={() => setAsking(true)} className={look}>{inside}</button>}</li>
         })}
       </ol>
-      <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="mt-1 min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">{t(showAll ? 'setup.less' : 'setup.all')}</button>
+      <button type="button" aria-expanded onClick={() => setOpen(false)} className="mt-1 min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">{t('setup.less')}</button>
       <Link href={`${base}/how`} className={`${outlineButton} mt-2 w-full`}>{t('setup.watch')}</Link>
 
       {asking && business && <BusinessForm business={business} onClose={() => setAsking(false)} />}
-      {welcome && (
-        <Modal title={t('setup.welcome').replace('{name}', profile!.full_name.split(' ')[0])} onClose={() => setWelcome(false)}>
-          <div className="space-y-5 p-5">
-            <p className="text-base text-ink">{t('setup.welcomeText')}</p>
-            <div className="flex flex-col gap-3">
-              <Link href={`${base}/how`} onClick={() => setWelcome(false)} className={`${primaryButton} w-full`}>{t('setup.watch')}</Link>
-              <button onClick={() => setWelcome(false)} className={`${outlineButton} w-full`}>{t('setup.start')}</button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {greeting}
     </section>
   )
 }

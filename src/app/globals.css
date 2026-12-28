@@ -4,13 +4,15 @@
   color-scheme: light;
   --background: #ffffff;
   --foreground: #111111;
-  /* Menu width: a little narrower on tablets. Leaves room for the camera notch on phones held sideways. */
-  --sidebar: calc(208px + env(safe-area-inset-left));
+  /* The strip of icons, and the menu when it opens. Leaves room for the camera notch on phones held sideways. */
+  --sidebar: calc(72px + env(safe-area-inset-left));
+  --sidebar-open: calc(248px + env(safe-area-inset-left));
 }
 
-@media (width >= 64rem) {
+/* Tablets show a small name under each icon */
+@media (pointer: coarse) {
   :root {
-    --sidebar: calc(248px + env(safe-area-inset-left));
+    --sidebar: calc(92px + env(safe-area-inset-left));
   }
 }
 
@@ -37,6 +39,13 @@
   --radius-control: 14px; /* buttons, form boxes, menu items, small boxes inside a card */
   --radius-card: 22px;    /* cards and lists */
   --radius-sheet: 28px;   /* pop-ups */
+}
+
+/* Cards side by side: one column on a phone, more as the screen gets wider, always filling the row. */
+@utility fill-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 }
 
 @theme inline {

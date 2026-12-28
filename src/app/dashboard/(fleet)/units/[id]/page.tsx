@@ -14,6 +14,7 @@ import { chip } from '@/components/trucks/styles'
 import { PhotoButton } from '@/components/photos/PhotoButton'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { StickerForm } from '@/components/stickers/StickerForm'
+import { ScanAsk, ScanDone } from '@/components/units/ScanSteps'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { PlaceForm } from '@/components/units/PlaceForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
@@ -49,10 +50,12 @@ export default function UnitPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | null>(null)
   const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<{ text: string; undo?: () => void; photoFor?: string } | null>(null)
+  const [notice, setNotice] = useState<{ text: string; bad?: boolean; undo?: () => void; photoFor?: string } | null>(null)
   /** Null until photos are set up in the database. */
   const [photos, setPhotos] = useState<ServicePhoto[] | null>(null)
   const [links, setLinks] = useState<Record<string, string>>({})
+  /** Someone who scanned the sticker is standing at the unit. Null for everyone else, and once they open the full page. */
+  const [scan, setScan] = useState<'ask' | 'done' | null>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('scanned') ? 'ask' : null))
   const [large, setLarge] = useState<string | null>(null)
 
   const companyId = profile?.company_id
@@ -104,13 +107,18 @@ export default function UnitPage() {
   async function record(action: UnitAction, more: { place?: Place; spot?: Spot } = {}): Promise<boolean> {
     const batch = crypto.randomUUID()
     setSaving(true)
-    // Someone who scanned the sticker is standing at the unit, so this is where it is
-    const scanned = new URLSearchParams(window.location.search).has('scanned')
-    const spot = more.spot ?? (scanned && action === 'serviced' && out && unit?.lat === null ? await currentSpot() : null)
+    // They are standing at the unit, so this is where it is
+    const needsSpot = !!scan && (action === 'delivered' || (action === 'serviced' && out && unit?.lat === null))
+    const spot = more.spot ?? (needsSpot ? await currentSpot() : null)
     const saved = await recordUnits(supabase, { batch, unitIds: [id], action, place: more.place, spot })
     if (saved) {
       setOpen(null)
-      setNotice({ text: t(`unit.did.${action}`), undo: () => undo(batch), photoFor: action === 'serviced' ? batch : undefined })
+      setNotice({ text: t(`unit.did.${action}`), undo: () => undo(batch), photoFor: action === 'serviced' || scan ? batch : undefined })
+      if (scan) {
+        setScan('done')
+        // Loading the page again should not ask again
+        window.history.replaceState(null, '', window.location.pathname)
+      }
       await load()
     } else {
       setNotice({ text: t('stop.saveError') })
@@ -121,12 +129,13 @@ export default function UnitPage() {
 
   async function undo(batch: string) {
     const result = await undoUnits(supabase, batch)
-    if (result === 'failed') return setNotice({ text: t('stop.saveError'), undo: () => undo(batch) })
+    if (result === 'failed') return setNotice({ text: t('stop.saveError'), bad: true, undo: () => undo(batch) })
     if (result === 'ok') {
       const { data } = await supabase.from('service_photos').select(PHOTO_COLUMNS).eq('batch', batch)
       await removePhotos(supabase, (data ?? []) as ServicePhoto[])
     }
     setNotice({ text: t(result === 'ok' ? 'unit.undone' : 'unit.undoLate') })
+    if (scan) setScan('ask')
     await load()
   }
 
@@ -175,6 +184,32 @@ export default function UnitPage() {
   }
   if (!unit) return <AppLoader />
 
+  const placeForm = open === 'place' && <PlaceForm customers={customers} onClose={() => setOpen(null)} onSave={place => record('delivered', { place })} />
+
+  function seeUnit() {
+    setScan(null)
+    setNotice(null)
+  }
+
+  if (scan && unit.is_active) {
+    return (
+      <div className="py-2">
+        {scan === 'done' && notice ? (
+          <ScanDone
+            unit={unit}
+            message={notice.text}
+            bad={notice.bad}
+            photoFor={photos ? notice.photoFor : undefined}
+            onPhoto={async () => { setNotice({ text: t('photo.saved'), undo: notice.undo }); await load() }}
+            onUndo={notice.undo}
+            onSeeUnit={seeUnit}
+          />
+        ) : <ScanAsk unit={unit} saving={saving} message={notice?.text} onPick={record} onDropOff={() => setOpen('place')} onSeeUnit={seeUnit} />}
+        {placeForm}
+      </div>
+    )
+  }
+
   const state = unitState(unit)
   const servicePhoto = photoOf(events.find(e => e.action === 'serviced'))
   const late = unit.is_active ? daysOverdue(unit, repeats) : 0
@@ -215,6 +250,8 @@ export default function UnitPage() {
 
       <div className="space-y-4">
         <ProblemReports unitId={id} />
+        <div className="space-y-4 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-4 lg:space-y-0">
+        <div className="min-w-0 space-y-4">
         <Card title={t('unit.whereNow')}>
           {out ? (
             <>
@@ -231,7 +268,7 @@ export default function UnitPage() {
             </button>
           )}
           {late > 0 && <p className="text-base font-semibold text-alert">{t(late === 1 ? 'unit.lateOne' : 'unit.lateDays').replace('{count}', String(late))}</p>}
-          {out && unit.lat !== null && <UnitMap units={onMap} base={base} className="mt-4 h-[240px]" />}
+          {out && unit.lat !== null && <UnitMap units={onMap} base={base} className="mt-4 h-[240px] lg:h-[clamp(240px,40dvh,560px)]" />}
           {out && unit.is_active && (
             <div className="mt-4 flex flex-wrap gap-3">
               <button onClick={() => record('picked_up')} disabled={saving} className={outlineButton}>{t('unit.backToYard')}</button>
@@ -251,6 +288,7 @@ export default function UnitPage() {
             </div>
           </Card>
         )}
+        </div>
 
         <Card title={t('unit.history')}>
           <ul className="divide-y divide-line">
@@ -274,6 +312,7 @@ export default function UnitPage() {
             })}
           </ul>
         </Card>
+        </div>
 
         {!isDriver && (
           <div className="flex flex-wrap gap-3 pt-2">
@@ -287,7 +326,7 @@ export default function UnitPage() {
       <Lightbox src={large} onClose={() => setLarge(null)} />
       {open === 'sticker' && <StickerForm units={onMap} onClose={() => setOpen(null)} />}
       {open === 'edit' && <UnitForm unit={unit} customers={customers} onClose={() => setOpen(null)} onSave={saveEdit} />}
-      {open === 'place' && <PlaceForm customers={customers} onClose={() => setOpen(null)} onSave={place => record('delivered', { place })} />}
+      {placeForm}
     </div>
   )
 }

@@ -69,8 +69,7 @@ export function StickerForm({ units, onClose }: StickerFormProps) {
   const [picked, setPicked] = useState(() => new Set(units.map(u => u.id)))
   const [search, setSearch] = useState('')
   const [shown, setShown] = useState(FIRST)
-  const [showCompany, setShowCompany] = useState(true)
-  const [companyName, setCompanyName] = useState<string | null>(null)
+  const [company, setCompany] = useState<string | null>(null)
   /** Null until it is known. */
   const [open, setOpen] = useState<boolean | null>(null)
   const [making, setMaking] = useState(false)
@@ -80,14 +79,13 @@ export function StickerForm({ units, onClose }: StickerFormProps) {
   useEffect(() => {
     if (!companyId) return
     supabase.from('companies').select('name, public_scan').eq('id', companyId).single().then(({ data }) => {
-      setCompanyName(data?.name ?? null)
+      setCompany(data?.name ?? null)
       setOpen(data?.public_scan ?? null)
     })
   }, [supabase, companyId])
 
   const chosen = units.filter(u => picked.has(u.id))
   const only = units.length === 1 ? units[0] : null
-  const company = showCompany ? companyName : null
   const preview = useMemo(() => only && qrPicture(only, company).toDataURL(), [only, company])
   const wanted = search.trim().toLowerCase()
   const found = units.filter(u => u.number.toLowerCase().includes(wanted))
@@ -121,7 +119,7 @@ export function StickerForm({ units, onClose }: StickerFormProps) {
 
   async function saveSheet() {
     const res = await fetch('/api/units/stickers', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: chosen.map(u => u.id), showCompany }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: chosen.map(u => u.id) }),
     }).catch(() => null)
     const file = res?.ok ? await res.blob().catch(() => null) : null
     if (file) download(file, 'qr-codes.pdf')
@@ -166,10 +164,7 @@ export function StickerForm({ units, onClose }: StickerFormProps) {
           </div>
         )}
 
-        <div className="space-y-1">
-          <Check checked={showCompany} onChange={setShowCompany}>{t('sticker.showCompany')}</Check>
-          {open !== null && <Check checked={open} onChange={changeOpen} hint={t('sticker.publicText')}>{t('sticker.public')}</Check>}
-        </div>
+        {open !== null && <Check checked={open} onChange={changeOpen} hint={t('sticker.publicText')}>{t('sticker.public')}</Check>}
 
         <div className="sticky bottom-0 -mx-5 -mb-5 space-y-3 border-t border-line bg-white px-5 py-4">
           {message && <p role={message.bad ? 'alert' : 'status'} className={`text-[15px] font-semibold ${message.bad ? 'text-alert' : 'text-ink'}`}>{message.text}</p>}
@@ -188,7 +183,7 @@ const Code = memo(function Code({ token }: { token: string }) {
 interface CheckProps {
   checked: boolean
   onChange: (value: boolean) => void
-  hint?: string
+  hint: string
   children: React.ReactNode
 }
 
@@ -196,7 +191,7 @@ function Check({ checked, onChange, hint, children }: CheckProps) {
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-base font-semibold text-ink">
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
-      <span>{children}{hint && <span className="block text-[15px] font-normal text-muted">{hint}</span>}</span>
+      <span>{children}<span className="block text-[15px] font-normal text-muted">{hint}</span></span>
     </label>
   )
 }

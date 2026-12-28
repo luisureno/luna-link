@@ -17,7 +17,7 @@ const CHUNK = 100
 const PER_PAGE = 6
 const LAYOUT = { width: 288, height: 240, top: 36, left: 11.25, gap: 13.5, qr: 150, number: 54, company: 13, words: 11 }
 
-const WORDS = ['Scan to see the last service or report a problem', 'Escanee para ver el último servicio o reportar un problema']
+const WORDS = ['Scan to see the last service', 'Escanee para ver el último servicio']
 
 /** About how wide a letter is, as a share of the text size. */
 const letterWidth = (letter: string) => (/[MW@%]/.test(letter) ? 1 : /[A-Zmw]/.test(letter) ? 0.8 : 0.62)
@@ -46,7 +46,6 @@ export async function POST(request: NextRequest) {
   if (units.length === 0) return Response.json({ error: 'No units found' }, { status: 404 })
 
   const pages = Array.from({ length: Math.ceil(units.length / PER_PAGE) }, (_, i) => units.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
-  const name = body.showCompany === false ? null : company.data.name
   const words = company.data.public_scan ? WORDS : []
 
   const pdf = await renderToBuffer(
@@ -55,7 +54,7 @@ export async function POST(request: NextRequest) {
         <Page key={page[0].id} size="LETTER">
           {page.map((unit, i) => (
             <View key={unit.id} style={{ position: 'absolute', left: LAYOUT.left + (i % 2) * (LAYOUT.width + LAYOUT.gap), top: LAYOUT.top + Math.floor(i / 2) * LAYOUT.height, width: LAYOUT.width, height: LAYOUT.height }}>
-              <Sticker unit={unit} company={name} words={words} />
+              <Sticker unit={unit} company={company.data.name} words={words} />
             </View>
           ))}
         </Page>
@@ -67,7 +66,7 @@ export async function POST(request: NextRequest) {
 
 interface StickerProps {
   unit: StickerUnit
-  company: string | null
+  company: string
   words: string[]
 }
 
@@ -84,7 +83,7 @@ function Sticker({ unit, company, words }: StickerProps) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Svg width={qr} height={qr} viewBox={`0 0 ${code.size} ${code.size}`}><Path d={code.path} fill="#000000" /></Svg>
         <View style={{ width: beside, marginLeft: 8 }}>
-          {company && <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: companySize, marginBottom: 4, maxLines: 3, textOverflow: 'ellipsis' }}>{company}</Text>}
+          <Text hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica-Bold', fontSize: companySize, marginBottom: 4, maxLines: 3, textOverflow: 'ellipsis' }}>{company}</Text>
           {words.map(line => <Text key={line} hyphenationCallback={wholeWords} style={{ fontFamily: 'Helvetica', fontSize: wordsSize, lineHeight: 1.25, marginTop: 3 }}>{line}</Text>)}
         </View>
       </View>

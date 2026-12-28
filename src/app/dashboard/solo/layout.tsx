@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Sidebar } from '@/components/dispatcher/Sidebar'
-import { BottomNav, useHasBottomNav } from '@/components/driver/BottomNav'
 import { TrialBanner } from '@/components/TrialBanner'
 import { TrialEndedGate } from '@/components/TrialEndedGate'
 import { DemoBanner } from '@/components/DemoBanner'
@@ -15,7 +14,6 @@ import { LanguageProvider } from '@/context/LanguageContext'
 
 export default function SoloLayout({ children }: { children: React.ReactNode }) {
   const { profile, loading } = useAuth()
-  const bottomNav = useHasBottomNav()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
 
@@ -59,14 +57,13 @@ export default function SoloLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <LanguageProvider>
-      <div className="flex h-full min-h-screen">
+      <div className="flex min-h-screen">
         <Sidebar />
-        <main className={`flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] md:pt-0 ${bottomNav ? 'pb-28 md:pb-6' : 'pb-6'}`}>
+        <main className="flex-1 min-w-0 md:ml-(--sidebar) min-h-screen bg-page pt-[72px] pb-28 md:pt-0 md:pb-6">
           <DemoBanner />
           <TrialBanner billingHref="/dashboard/solo/settings/billing" />
-          <div className="max-w-3xl w-full mx-auto p-4 md:p-6"><TruckingPageGuard>{children}</TruckingPageGuard></div>
+          <div className="w-full p-4 md:p-6 lg:px-10 lg:py-9"><TruckingPageGuard>{children}</TruckingPageGuard></div>
         </main>
-        <BottomNav />
         <TrialEndedGate billingHref="/dashboard/solo/settings/billing" />
       </div>
     </LanguageProvider>

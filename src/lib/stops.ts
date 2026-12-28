@@ -13,6 +13,11 @@ export function byTime(a: Schedulable, b: Schedulable): number {
   )
 }
 
+/** The planned route first. Stops that are not on it yet go last, by time. */
+export function byRoute(a: Schedulable & { route_order?: number | null }, b: Schedulable & { route_order?: number | null }): number {
+  return a.scheduled_date.localeCompare(b.scheduled_date) || (a.route_order ?? 9999) - (b.route_order ?? 9999) || byTime(a, b)
+}
+
 /** A job is done when the office closed it, or when every driver on it is done. */
 export function isJobDone(job: Pick<Dispatch, 'status'> & { dispatch_assignments: { status: AssignmentStatus }[] }): boolean {
   return job.status === 'completed' ||

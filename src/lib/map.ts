@@ -10,8 +10,8 @@ export function addStreets(L: typeof Leaflet, map: Leaflet.Map) {
   }).addTo(map)
 }
 
-/** A round pin. Only pass text made here, never text people typed. */
-export function pinIcon(L: typeof Leaflet, color: 'bg-ink' | 'bg-ok' | 'bg-alert', text: string) {
+/** A round pin. Only pass text or an icon made here, never text people typed. */
+export function pinIcon(L: typeof Leaflet, color: 'bg-ink' | 'bg-ok' | 'bg-alert' | 'bg-muted', text: string) {
   return L.divIcon({
     className: '',
     html: `<span class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white ${color} text-[15px] font-bold text-white shadow-md">${text}</span>`,

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { hasTrucking } from '@/lib/industry'
+import { uploadLogo } from '@/lib/logo'
 import { useLanguage } from '@/context/LanguageContext'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -32,7 +33,7 @@ function generateId() {
 export default function SettingsPage() {
   const { profile, industry } = useAuth()
   const trucking = hasTrucking(industry)
-  const { lang, setLang } = useLanguage()
+  const { lang, setLang, t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [tab, setTab] = useState('Company')
   const [users, setUsers] = useState<User[]>([])
@@ -63,6 +64,12 @@ export default function SettingsPage() {
     if (!profile?.company_id) return
     loadData()
   }, [profile?.company_id])
+
+  useEffect(() => {
+    // More links straight to the team
+    const wanted = new URLSearchParams(window.location.search).get('tab')
+    if (wanted && tabs.includes(wanted)) setTab(wanted)
+  }, [])
 
   async function loadData() {
     const cid = profile!.company_id
@@ -109,21 +116,12 @@ export default function SettingsPage() {
     setSaving(false)
   }
 
-  async function uploadLogo(file: File) {
-    if (file.size > 2 * 1024 * 1024) { alert('Logo must be under 2 MB.'); return }
+  async function changeLogo(file: File) {
     setUploadingLogo(true)
-    try {
-      const ext = file.name.split('.').pop()
-      const path = `${profile!.company_id}/logo.${ext}`
-      const { data } = await supabase.storage.from('company-logos').upload(path, file, { upsert: true, contentType: file.type })
-      if (data) {
-        const { data: { publicUrl } } = supabase.storage.from('company-logos').getPublicUrl(data.path)
-        await supabase.from('companies').update({ logo_url: publicUrl }).eq('id', profile!.company_id)
-        setLogoUrl(publicUrl)
-      }
-    } finally {
-      setUploadingLogo(false)
-    }
+    const saved = await uploadLogo(supabase, profile!.company_id, file)
+    setUploadingLogo(false)
+    if (typeof saved === 'string') alert(t(saved === 'unreadable' ? 'photo.unreadable' : 'photo.saveError'))
+    else setLogoUrl(saved.url)
   }
 
   async function removeLogo() {
@@ -227,7 +225,7 @@ export default function SettingsPage() {
 
       {/* Company Tab */}
       {tab === 'Company' && (
-        <div className="bg-white border border-gray-200 rounded-card p-5 max-w-lg">
+        <div className="bg-white border border-gray-200 rounded-card p-5">
           <h2 className="text-base font-medium mb-4">Company Info</h2>
 
           {/* Logo upload */}
@@ -246,9 +244,9 @@ export default function SettingsPage() {
                     {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace Logo' : 'Upload Logo'}
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                      accept="image/*"
                       className="hidden"
-                      onChange={e => { const f = e.target.files?.[0]; if (f) uploadLogo(f) }}
+                      onChange={e => { const f = e.target.files?.[0]; if (f) changeLogo(f) }}
                       disabled={uploadingLogo}
                     />
                   </label>
@@ -262,7 +260,7 @@ export default function SettingsPage() {
                     </button>
                   )}
                 </div>
-                <p className="text-xs text-gray-400">PNG, JPG, SVG · Max 2 MB · appears on PDF &amp; Excel invoices</p>
+                <p className="text-xs text-gray-400">Appears on PDF &amp; Excel invoices</p>
               </div>
             </div>
           </div>
@@ -289,7 +287,7 @@ export default function SettingsPage() {
       )}
 
       {/* Truck Check Tab */}
-      {tab === 'Truck Check' && <CheckListCard className="max-w-lg" />}
+      {tab === 'Truck Check' && <CheckListCard />}
 
       {/* Users Tab */}
       {tab === 'Users' && (
@@ -514,7 +512,7 @@ export default function SettingsPage() {
       {tab === 'Billing Setup' && <BillingSetupTab />}
 
       {/* Language Preference */}
-      <div className="bg-white border border-gray-200 rounded-card p-5 max-w-lg mt-6">
+      <div className="bg-white border border-gray-200 rounded-card p-5 mt-6">
         <div className="flex items-center gap-2 mb-3">
           <Globe size={16} className="text-gray-500" />
           <h2 className="text-base font-medium text-gray-900">Language</h2>

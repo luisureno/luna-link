@@ -11,10 +11,10 @@ import { SetupGuide } from '@/components/setup/SetupGuide'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { MapCard } from '@/components/units/MapCard'
 import { Card } from '@/components/ui/Card'
-import { PageHeader } from '@/components/ui/PageHeader'
+import { TodayHero, heroButton, heroSecond } from '@/components/today/TodayHero'
 import { StopRow } from '@/components/ui/StopRow'
-import { outlineButton, primaryButton, smallButton } from '@/components/ui/buttons'
-import { formatDate, formatTime, localToday, startOfToday } from '@/lib/format'
+import { primaryButton, smallButton } from '@/components/ui/buttons'
+import { formatTime, localToday, startOfToday } from '@/lib/format'
 import { byTime, isJobDone, labelStops } from '@/lib/stops'
 import { jobSummary } from '@/lib/jobs'
 import { daysOverdue, loadRepeats, makeRepeatJobs, type RepeatJob } from '@/lib/repeats'
@@ -63,7 +63,7 @@ function SummaryCard({ label, value, note }: { label: string; value: string; not
 
 export default function TodayPage() {
   const { profile, industry } = useAuth()
-  const { t, lang } = useLanguage()
+  const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [today, setToday] = useState<Today | null>(null)
   const [failed, setFailed] = useState(false)
@@ -169,23 +169,15 @@ export default function TodayPage() {
     ] : []),
   ]
 
-  const weekday = new Date().toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long' })
   const jobsNote = jobs.length === 0 ? t('home.noJobs') : left === 0 ? t('home.allDone') : t('home.stillToDo').replace('{count}', String(left))
 
   return (
     <div>
-      <PageHeader
-        title={t('sidebar.today')}
-        subtitle={`${weekday}, ${formatDate(new Date())}`}
-        action={
-          <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard/units" className={outlineButton}>{t('home.scan')}</Link>
-            <Link href="/dashboard/dispatch?new=1" className={primaryButton}>{t('home.newJob')}</Link>
-          </div>
-        }
-      />
-
       <div className="space-y-4 md:space-y-5">
+        <TodayHero headline={jobs.length === 0 ? t('today.nothing') : left === 0 ? t('today.allDone') : t(left === 1 ? 'today.jobLeft' : 'today.jobsLeft').replace('{count}', String(left))}>
+          <Link href="/dashboard/dispatch?new=1" className={heroButton}>{t('home.newJob')}</Link>
+          <Link href="/dashboard/units" className={heroSecond}>{t('home.scan')}</Link>
+        </TodayHero>
         <SetupGuide />
         <ProblemReports />
         <div className="@container">

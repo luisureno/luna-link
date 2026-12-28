@@ -150,6 +150,11 @@ export interface Dispatch {
   /** What to do. Empty on trucking jobs. */
   job_type: JobType | null
   unit_count: number | null
+  /** Where it is on the map, once a route was planned. Missing until migration 025 is run. */
+  lat?: number | null
+  lng?: number | null
+  /** True when a person put the pin there. */
+  spot_by_hand?: boolean
 }
 
 export interface DispatchAssignment {
