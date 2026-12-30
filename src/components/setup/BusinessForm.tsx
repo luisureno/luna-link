@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { SpotPicker } from '@/components/setup/SpotPicker'
 import { field, fieldLabel } from '@/components/trucks/styles'
+import { AddressFields } from '@/components/ui/AddressFields'
 import { Modal } from '@/components/ui/Modal'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { saveBusiness, type Business } from '@/lib/business'
@@ -57,8 +58,7 @@ export function BusinessForm({ business, onClose }: BusinessFormProps) {
         </div>
         <p className="!mt-2 text-[15px] text-muted">{t('business.zero')}</p>
         <div className="space-y-2.5">
-          <label htmlFor="business-yard" className={fieldLabel}>{t('business.yard')}</label>
-          <input id="business-yard" maxLength={200} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} placeholder={t('business.address')} className={field} />
+          <AddressFields id="business-yard" label={t('business.yard')} value={address} onChange={setAddress} />
           <SpotPicker spot={spot} onChange={setSpot} />
         </div>
         {message && <p role="alert" className="text-[15px] font-semibold text-alert">{message}</p>}

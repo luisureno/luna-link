@@ -198,7 +198,7 @@ export default function DriverTodayPage() {
               ? <a href={directions} target="_blank" rel="noopener noreferrer" className={heroButton}>{t(left.length === dispatches.length ? 'route.start' : 'route.nextStop')}</a>
               : <Link href={`/driver/stop/${next.id}`} className={heroButton}>{t('route.open')}</Link>
             : isSolo && <Link href="/dashboard/solo/jobs?new=1" className={heroButton}>{t('home.newJob')}</Link>}
-          {(canPlan(dispatches) && !needsPlan(dispatches) || (isSolo && dispatches.length === 0 && !!unitsNow?.overdue.size)) && <Link href="/driver/route" className={heroSecond}>{t(dispatches.length > 0 ? 'route.see' : 'route.fromLate')}</Link>}
+          {!needsPlan(dispatches) && (isSolo || canPlan(dispatches)) && <Link href="/driver/route" className={heroSecond}>{t('route.title')}</Link>}
         </TodayHero>
       )}
       {!trucking && isSolo && profile && <DayNumbers companyId={profile.company_id} unitsNow={unitsNow} />}

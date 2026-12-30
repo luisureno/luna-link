@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Minus, Plus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { AddressFields } from '@/components/ui/AddressFields'
 import { Modal } from '@/components/ui/Modal'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { useLanguage } from '@/context/LanguageContext'
@@ -67,6 +68,10 @@ export function JobForm({ customers, drivers, repeatOnly = false, initial, onClo
     },
   })
 
+  const required = (key: string) => ({ validate: (value: string) => !!value?.trim() || t(key) })
+  // Three boxes on the screen, one address in the form
+  register('address', required('job.needAddress'))
+  const address = watch('address')
   const type = watch('type')
   const units = watch('units')
   const driverIds = watch('driverIds')
@@ -101,7 +106,6 @@ export function JobForm({ customers, drivers, repeatOnly = false, initial, onClo
   }
 
   const error = (message?: string) => message && <p role="alert" className="mt-1.5 text-[15px] font-semibold text-alert">{message}</p>
-  const required = (key: string) => ({ validate: (value: string) => !!value?.trim() || t(key) })
 
   if (drivers?.length === 0) {
     return (
@@ -130,8 +134,7 @@ export function JobForm({ customers, drivers, repeatOnly = false, initial, onClo
         </div>
 
         <div>
-          <label htmlFor="job-address" className={label}>{t('job.address')}</label>
-          <input id="job-address" autoComplete="off" placeholder={t('job.addressHint')} className={field} {...register('address', required('job.needAddress'))} />
+          <AddressFields id="job-address" label={t('job.address')} value={address} onChange={value => setValue('address', value, { shouldValidate: !!errors.address })} />
           {error(errors.address?.message)}
         </div>
 

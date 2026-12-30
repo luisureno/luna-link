@@ -18,9 +18,12 @@ import { ScanAsk, ScanDone } from '@/components/units/ScanSteps'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { PlaceForm } from '@/components/units/PlaceForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
+import { useSpots } from '@/components/units/useSpots'
+import { SpotForm } from '@/components/route/SpotForm'
 import { UnitMap } from '@/components/units/UnitMap'
 import { formatDate, formatDateTime, mapsUrl } from '@/lib/format'
 import { currentSpot, recordUnits, undoUnits, unitState, unitStateChip, type Place, type Spot, type Unit, type UnitAction } from '@/lib/units'
+import { loadBusiness } from '@/lib/business'
 import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
 import { PHOTO_COLUMNS, photoLinks, removePhotos, type ServicePhoto } from '@/lib/photos'
 import type { Client } from '@/types'
@@ -43,12 +46,15 @@ export default function UnitPage() {
   const { profile, accountType } = useAuth()
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
-  const [unit, setUnit] = useState<Unit | null>(null)
+  const [saved, setUnit] = useState<Unit | null>(null)
+  const onMap = useSpots(useMemo(() => (saved ? [saved] : []), [saved]))
+  const unit: Unit | null = onMap[0] ?? null
   const [events, setEvents] = useState<UnitEvent[]>([])
   const [repeats, setRepeats] = useState<RepeatJob[]>([])
   const [customers, setCustomers] = useState<Client[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
-  const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | null>(null)
+  const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | 'pin' | null>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('pin') ? 'pin' : null))
+  const [yard, setYard] = useState<Spot | null>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<{ text: string; bad?: boolean; undo?: () => void; photoFor?: string } | null>(null)
   /** Null until photos are set up in the database. */
@@ -62,10 +68,13 @@ export default function UnitPage() {
   const isDriver = profile?.role === 'driver'
   const base = isDriver ? '/driver/units' : accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
   const out = !!unit?.out_since
-  const onMap = useMemo(() => (unit ? [unit] : []), [unit])
 
   useEffect(() => {
-    if (companyId) load()
+    if (!companyId) return
+    load()
+    // Loading the page again should not open the map again
+    if (new URLSearchParams(window.location.search).has('pin')) window.history.replaceState(null, '', window.location.pathname)
+    loadBusiness(supabase, companyId).then(b => { if (b && b !== 'missing' && b.yard_lat !== null && b.yard_lng !== null) setYard({ lat: b.yard_lat, lng: b.yard_lng }) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId, id])
 
@@ -268,12 +277,14 @@ export default function UnitPage() {
             </button>
           )}
           {late > 0 && <p className="text-base font-semibold text-alert">{t(late === 1 ? 'unit.lateOne' : 'unit.lateDays').replace('{count}', String(late))}</p>}
+          {out && unit.lat === null && <p className="mt-2 text-base font-semibold text-ink">{t('spot.none')}</p>}
           {out && unit.lat !== null && <UnitMap units={onMap} base={base} className="mt-4 h-[240px] lg:h-[clamp(240px,40dvh,560px)]" />}
           {out && unit.is_active && (
             <div className="mt-4 flex flex-wrap gap-3">
               <button onClick={() => record('picked_up')} disabled={saving} className={outlineButton}>{t('unit.backToYard')}</button>
               <button onClick={() => setOpen('place')} disabled={saving} className={outlineButton}>{t('unit.move')}</button>
               <button onClick={saveSpot} disabled={saving} className={outlineButton}>{t('unit.useMySpot')}</button>
+              <button onClick={() => setOpen('pin')} disabled={saving} className={outlineButton}>{t(unit.lat === null ? 'route.putOnMap' : 'route.wrongSpot')}</button>
             </div>
           )}
         </Card>
@@ -327,6 +338,7 @@ export default function UnitPage() {
       {open === 'sticker' && <StickerForm units={onMap} onClose={() => setOpen(null)} />}
       {open === 'edit' && <UnitForm unit={unit} customers={customers} onClose={() => setOpen(null)} onSave={saveEdit} />}
       {placeForm}
+      {open === 'pin' && out && <SpotForm title={t('unit.whereOne')} name={[unit.number, unit.customer_name].filter(Boolean).join(' · ')} address={unit.address} spot={unit.lat === null || unit.lng === null ? null : { lat: unit.lat, lng: unit.lng }} near={yard} onClose={() => setOpen(null)} onSave={spot => record('spot', { spot })} />}
     </div>
   )
 }

@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import Link from 'next/link'
 import { BusinessForm } from '@/components/setup/BusinessForm'
 import { Card } from '@/components/ui/Card'
+import { useSpots } from '@/components/units/useSpots'
 import { UnitMap } from '@/components/units/UnitMap'
 import { BUSINESS_SAVED, loadBusiness, type Business } from '@/lib/business'
 import { inYard, isOut, type Unit } from '@/lib/units'
@@ -19,7 +21,7 @@ interface MapCardProps {
 }
 
 /** The map on Today. Always there, even before the first unit is out. */
-export function MapCard({ units, overdue, base, className }: MapCardProps) {
+export function MapCard({ units: loaded, overdue, base, className }: MapCardProps) {
   const { profile } = useAuth()
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
@@ -27,6 +29,7 @@ export function MapCard({ units, overdue, base, className }: MapCardProps) {
   const [business, setBusiness] = useState<Business | null>(null)
   const [editing, setEditing] = useState(false)
   const companyId = profile?.company_id
+  const units = useSpots(loaded)
 
   useEffect(() => {
     if (!companyId) return
@@ -41,7 +44,7 @@ export function MapCard({ units, overdue, base, className }: MapCardProps) {
   const lat = business?.yard_lat ?? null
   const lng = business?.yard_lng ?? null
   const yard = useMemo(() => (lat === null || lng === null ? null : { lat, lng, count: inYardCount }), [lat, lng, inYardCount])
-  const noSpot = out.filter(u => u.lat === null).length
+  const noSpot = out.filter(u => u.lat === null)
 
   return (
     <Card
@@ -64,7 +67,12 @@ export function MapCard({ units, overdue, base, className }: MapCardProps) {
         ))}
       </div>
       {units.length === 0 && <p className="mt-3 text-[15px] text-muted">{t('home.mapEmpty')}</p>}
-      {noSpot > 0 && <p className="mt-3 text-[15px] text-muted">{t(noSpot === 1 ? 'unit.noSpotOne' : 'unit.noSpotCount').replace('{count}', String(noSpot))} {t('unit.noSpots')}</p>}
+      {noSpot.length > 0 && (
+        <p className="mt-3 text-[15px] text-muted">
+          {t(noSpot.length === 1 ? 'unit.noSpotOne' : 'unit.noSpotCount').replace('{count}', String(noSpot.length))}{' '}
+          <Link href={`${base}/${noSpot[0].id}?pin`} className="inline-block py-1 font-semibold text-ink underline underline-offset-4">{t('spot.put').replace('{number}', noSpot[0].number)}</Link>
+        </p>
+      )}
       {editing && business && <BusinessForm business={business} onClose={() => setEditing(false)} />}
     </Card>
   )

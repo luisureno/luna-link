@@ -2,6 +2,7 @@
 
 import { findCustomer } from '@/components/jobs/JobForm'
 import { field, fieldLabel } from '@/components/trucks/styles'
+import { AddressFields } from '@/components/ui/AddressFields'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Client } from '@/types'
 
@@ -26,10 +27,7 @@ export function PlaceFields({ customers, customer, address, onChange }: PlaceFie
         />
         <datalist id="unit-customers">{customers.map(c => <option key={c.id} value={c.name} />)}</datalist>
       </div>
-      <div>
-        <label htmlFor="unit-address" className={fieldLabel}>{t('job.address')}</label>
-        <input id="unit-address" autoComplete="off" maxLength={300} placeholder={t('job.addressHint')} className={field} value={address} onChange={e => onChange({ customer, address: e.target.value })} />
-      </div>
+      <AddressFields id="unit-address" label={t('job.address')} value={address} onChange={value => onChange({ customer, address: value })} />
     </>
   )
 }

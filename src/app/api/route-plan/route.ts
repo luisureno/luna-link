@@ -3,14 +3,12 @@ export const maxDuration = 60
 
 import { NextRequest } from 'next/server'
 import { requireUser, serviceClient, type ApiUser } from '@/lib/api-auth'
-import { findAddress, townAt, type Town } from '@/lib/geocode'
-import { bestOrder, miles, minutesOf } from '@/lib/route'
+import { addressFinder } from '@/lib/geocode'
+import { bestOrder, minutesOf } from '@/lib/route'
 import { byRoute } from '@/lib/stops'
 import { isOut, unitsAtJob, type Spot, type Unit } from '@/lib/units'
 import type { AssignmentStatus } from '@/types'
 
-/** An address found farther than this from the yard is a street with the same name somewhere else. */
-const TOO_FAR = 150
 /** Addresses looked up at the same time. */
 const AT_ONCE = 5
 const MAX_STOPS = 100
@@ -67,7 +65,7 @@ export async function POST(request: NextRequest) {
   const yard: Spot = { lat: company.data.yard_lat, lng: company.data.yard_lng }
   const units = (unitRows.data as Unit[]).filter(isOut)
 
-  let town: Promise<Town | null> | null = null
+  const findNear = addressFinder(yard)
   async function findSpot(job: Row['dispatches']): Promise<Spot | null> {
     const address = addressOf(job)
     if (job.lat !== null && job.lng !== null && (job.spot_address ?? '') === address) return { lat: job.lat, lng: job.lng }
@@ -82,18 +80,7 @@ export async function POST(request: NextRequest) {
       .order('spot_by_hand', { ascending: false }).order('created_at', { ascending: false }).limit(1)
     if (before?.[0]) return { lat: before[0].lat, lng: before[0].lng }
 
-    // Without a town, the finder picks any street in the country with that name
-    town ??= townAt(yard)
-    const near = await town
-    const full = address.includes(',') || /\b\d{5}(-\d{4})?$/.test(address)
-    const tries = full
-      ? [address, near && `${address}, ${near.state}`]
-      : [near?.city && `${address}, ${near.city}, ${near.state}`, address]
-    for (const text of tries) {
-      const spot = text ? await findAddress(text) : null
-      if (spot && miles(yard, spot) <= TOO_FAR) return spot
-    }
-    return null
+    return findNear(address)
   }
 
   const spots = new Map<string, Spot>()

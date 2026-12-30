@@ -13,6 +13,7 @@ import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { chip, field } from '@/components/trucks/styles'
 import { StickerForm } from '@/components/stickers/StickerForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
+import { useSpots } from '@/components/units/useSpots'
 import { UnitMap } from '@/components/units/UnitMap'
 import { MAX_NEW_UNITS, inYard, isOut, loadUnits, unitState, unitStateChip, type Unit } from '@/lib/units'
 import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
@@ -22,12 +23,15 @@ const FILTERS = ['all', 'out', 'yard', 'overdue', 'work'] as const
 type Filter = (typeof FILTERS)[number]
 
 const SHOWN = 25
+const NONE: Unit[] = []
 
 export default function UnitsPage() {
   const { profile, accountType } = useAuth()
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
-  const [units, setUnits] = useState<Unit[] | null>(null)
+  const [saved, setUnits] = useState<Unit[] | null>(null)
+  const placed = useSpots(saved ?? NONE)
+  const units = saved && placed
   const [repeats, setRepeats] = useState<RepeatJob[]>([])
   const [customers, setCustomers] = useState<Client[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
