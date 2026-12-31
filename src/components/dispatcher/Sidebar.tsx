@@ -6,7 +6,6 @@ import { ClipboardList, Ellipsis, House, ReceiptText, Toilet, Users } from 'luci
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { BRAND } from '@/lib/brand'
-import { BrandMark } from '@/components/ui/BrandMark'
 import { Logo } from '@/components/ui/Logo'
 
 /** Words that only show while the strip is open. It opens over the page. */
@@ -46,7 +45,7 @@ export function Sidebar() {
       {/* Phones: the logo on top, the menu at the bottom */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-[1500] bg-white h-14 flex items-center px-4 border-b border-line">
         <Link href={homeHref}>
-          <Logo className="text-[28px] text-ink" />
+          <Logo className="text-[32px]" />
         </Link>
       </div>
       <nav className="md:hidden fixed inset-x-0 bottom-0 z-[1500] flex bg-white border-t border-line px-1 pb-[env(safe-area-inset-bottom)]">
@@ -63,12 +62,9 @@ export function Sidebar() {
 
       <aside className="group/menu hidden md:flex w-(--sidebar) hover:w-(--sidebar-open) has-focus-visible:w-(--sidebar-open) hover:shadow-xl has-focus-visible:shadow-xl flex-shrink-0 bg-black text-white overflow-x-hidden overflow-y-auto pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex-col h-dvh fixed left-0 top-0 z-[2000] transition-[width] duration-200 motion-reduce:transition-none">
         <div className="pb-6">
-          <Link href={homeHref} className="flex items-center gap-3 pointer-coarse:justify-center">
-            <BrandMark className="h-12 w-12 shrink-0" />
-            <span className={`${whenOpen} pointer-coarse:sr-only`}>
-              <Logo className="text-[28px] text-white" />
-              <span className="mt-1 block w-32 whitespace-normal text-sm leading-tight text-white/70">{BRAND.fullName}</span>
-            </span>
+          <Link href={homeHref} className="block pointer-coarse:text-center">
+            <Logo onBlack className="px-1.5 text-[48px] pointer-coarse:px-0" restClassName={`${whenOpen} pointer-coarse:hidden`} />
+            <span className={`${whenOpen} mt-2 block w-44 px-1.5 !whitespace-normal text-sm leading-tight text-white/70 pointer-coarse:hidden`}>{BRAND.fullName}</span>
           </Link>
         </div>
 

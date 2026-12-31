@@ -79,7 +79,7 @@ function DriverLayoutInner({ children }: { children: React.ReactNode }) {
       <header className="bg-white border-b border-line text-ink px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/driver" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <Logo className="text-[28px] text-ink" />
+              <Logo className="text-[32px]" />
             </Link>
           {profile?.role !== 'driver' && (
             <Link href="/dashboard" className="text-xs text-muted border border-line rounded-control px-2 py-1">

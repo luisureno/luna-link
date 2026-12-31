@@ -1,7 +1,7 @@
 /** The product name people see. Change it here (and in public/manifest.json) to rename the app. */
 export const BRAND = {
   name: 'BOSS',
-  /** The word in the logo. */
+  /** The word in the logo. Its first letter is drawn as the B logo. */
   wordmark: 'BOSS',
   /** What the letters stand for. */
   fullName: 'Blackline Operations & Service System',

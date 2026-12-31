@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { Demo } from '@/components/home/Demo'
 import { DemoTabs } from '@/components/home/DemoTabs'
 import { Waitlist } from '@/components/home/Waitlist'
-import { BrandMark } from '@/components/ui/BrandMark'
 import { Logo } from '@/components/ui/Logo'
 import { ACCEPTS_REQUESTS, BRAND } from '@/lib/brand'
 
@@ -34,9 +33,7 @@ export default function HomePage() {
       <header className="bg-black text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-6 pt-5 md:px-8 md:pt-8 lg:px-12">
           <Link href="/" className={`flex items-center rounded-control ${ring}`}>
-            {/* The mark has black space around it, so pull it back to line up with the page edge */}
-            <BrandMark className="-ml-[7px] h-16 w-16 shrink-0" />
-            <Logo className="text-[24px] sm:text-[26px]" />
+            <Logo onBlack className="text-[44px] md:text-[48px]" />
           </Link>
           <nav className="flex shrink-0 items-center gap-1 text-base font-semibold">
             <a href="#demos" className={`hidden min-h-11 items-center rounded-control px-4 hover:bg-white/15 md:inline-flex ${ring}`}>See it work</a>
