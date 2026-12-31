@@ -7,7 +7,7 @@ import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { choice, choiceOff, choiceOn, field, fieldLabel } from '@/components/trucks/styles'
 import { PlaceFields } from '@/components/units/PlaceFields'
 import { useLanguage } from '@/context/LanguageContext'
-import { MAX_NEW_UNITS, UNIT_KINDS, numbersFrom, type Place, type Unit, type UnitKind } from '@/lib/units'
+import { MAX_NEW_UNITS, UNIT_KINDS, kindOfNumber, numbersFrom, type Place, type Unit, type UnitKind } from '@/lib/units'
 import type { Client } from '@/types'
 
 export interface UnitFormValues {
@@ -35,6 +35,8 @@ interface UnitFormProps {
 export function UnitForm({ unit, startCount = 1, offerStickers = false, customers, onClose, onSave }: UnitFormProps) {
   const { t } = useLanguage()
   const [kind, setKind] = useState<UnitKind | null>(unit?.kind ?? null)
+  /** They chose the kind themselves, so the number does not change it. */
+  const [kindPicked, setKindPicked] = useState(!!unit)
   const [count, setCount] = useState(String(startCount))
   const [first, setFirst] = useState(unit?.number ?? '')
   const [out, setOut] = useState(false)
@@ -46,6 +48,11 @@ export function UnitForm({ unit, startCount = 1, offerStickers = false, customer
   const howMany = /^\d{1,3}$/.test(count.trim()) ? Number(count) : 0
   const validCount = howMany >= 1 && howMany <= MAX_NEW_UNITS
   const numbers = first.trim() && validCount ? numbersFrom(first, howMany) : null
+
+  function typeNumber(text: string) {
+    setFirst(text)
+    if (!kindPicked) setKind(kindOfNumber(text))
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -68,17 +75,6 @@ export function UnitForm({ unit, startCount = 1, offerStickers = false, customer
   return (
     <Modal title={t(unit ? 'unit.edit' : 'unit.add')} onClose={onClose}>
       <form onSubmit={save} noValidate className="space-y-5 p-5">
-        <fieldset>
-          <legend className={fieldLabel}>{t('unit.kind')}</legend>
-          <div className="grid grid-cols-2 gap-2.5">
-            {UNIT_KINDS.map(value => (
-              <label key={value} className={`${choice} ${kind === value ? choiceOn : choiceOff}`}>
-                <input type="radio" name="unit-kind" checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
-                {t(`unit.${value}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         {!unit && (
           <div>
             <label htmlFor="unit-count" className={fieldLabel}>{t('unit.howMany')}</label>
@@ -87,9 +83,21 @@ export function UnitForm({ unit, startCount = 1, offerStickers = false, customer
         )}
         <div>
           <label htmlFor="unit-number" className={fieldLabel}>{t(!unit && howMany > 1 ? 'unit.firstNumber' : 'unit.number')}</label>
-          <input id="unit-number" autoComplete="off" maxLength={24} placeholder="101" className={field} value={first} onChange={e => setFirst(e.target.value)} />
+          <input id="unit-number" autoComplete="off" maxLength={24} placeholder="101" className={field} value={first} onChange={e => typeNumber(e.target.value)} />
+          {!unit && <p className="mt-1.5 text-[15px] text-muted">{t('unit.letters')}</p>}
           {numbers && numbers.length > 1 && <p className="mt-1.5 break-words text-[15px] text-muted">{t('unit.preview').replace('{first}', numbers[0]).replace('{last}', numbers[numbers.length - 1])}</p>}
         </div>
+        <fieldset>
+          <legend className={fieldLabel}>{t('unit.kind')}</legend>
+          <div className="grid grid-cols-2 gap-2.5">
+            {UNIT_KINDS.map(value => (
+              <label key={value} className={`${choice} ${kind === value ? choiceOn : choiceOff}`}>
+                <input type="radio" name="unit-kind" checked={kind === value} onChange={() => { setKind(value); setKindPicked(true) }} className="sr-only" />
+                {t(`unit.${value}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {!unit && (
           <fieldset>
             <legend className={fieldLabel}>{t(howMany > 1 ? 'unit.whereMany' : 'unit.whereOne')}</legend>

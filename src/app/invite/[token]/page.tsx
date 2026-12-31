@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { AppLoader } from '@/components/AppLoader'
-import { Logo } from '@/components/ui/Logo'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { field, fieldLabel } from '@/components/trucks/styles'
 
@@ -64,7 +64,7 @@ export default function InvitePage() {
     <main className="flex min-h-full items-center justify-center bg-page p-4">
       <div className="w-full max-w-md py-6">
         <div className="mb-6 text-center">
-          <Logo className="text-4xl text-ink" />
+          <BrandLogo fullName />
         </div>
         <div className="rounded-card border border-line bg-white p-6">
           {state === 'notValid' && (

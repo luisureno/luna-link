@@ -14,12 +14,13 @@ import { chip, field } from '@/components/trucks/styles'
 import { StickerForm } from '@/components/stickers/StickerForm'
 import { UnitForm, type UnitFormValues } from '@/components/units/UnitForm'
 import { useSpots } from '@/components/units/useSpots'
-import { UnitMap } from '@/components/units/UnitMap'
-import { MAX_NEW_UNITS, inYard, isOut, loadUnits, unitState, unitStateChip, type Unit } from '@/lib/units'
-import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
+import { CityMap } from '@/components/units/CityMap'
+import { MAX_NEW_UNITS, UNIT_KINDS, inYard, isOut, loadUnits, unitState, unitStateChip, type Unit, type UnitKind } from '@/lib/units'
+import { loadRepeats, type RepeatJob } from '@/lib/repeats'
+import { clockChip, clockText, clockWord, clocksOf, loadUsualDays, type UsualDays } from '@/lib/service-clock'
 import type { Client } from '@/types'
 
-const FILTERS = ['all', 'out', 'yard', 'overdue', 'work'] as const
+const FILTERS = ['all', 'out', 'yard', 'soon', 'overdue', 'work'] as const
 type Filter = (typeof FILTERS)[number]
 
 const SHOWN = 25
@@ -32,10 +33,12 @@ export default function UnitsPage() {
   const [saved, setUnits] = useState<Unit[] | null>(null)
   const placed = useSpots(saved ?? NONE)
   const units = saved && placed
+  const [usual, setUsual] = useState<UsualDays | null>(null)
   const [repeats, setRepeats] = useState<RepeatJob[]>([])
   const [customers, setCustomers] = useState<Client[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
+  const [kind, setKind] = useState<UnitKind | 'all'>('all')
   const [search, setSearch] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [view, setView] = useState<'list' | 'map'>('list')
@@ -51,21 +54,25 @@ export default function UnitsPage() {
   useEffect(() => {
     if (!companyId) return
     load()
-    // Today links straight to the overdue ones, and to adding the units they said they have
+    // Today links straight to the overdue ones, to one kind in the yard, and to adding the units they said they have
     const query = new URLSearchParams(window.location.search)
     if (query.has('overdue')) setFilter('overdue')
+    if (query.has('yard')) setFilter('yard')
+    const wantedKind = UNIT_KINDS.find(value => value === query.get('kind'))
+    if (wantedKind) setKind(wantedKind)
     const add = Number(query.get('add'))
     if (Number.isInteger(add) && add > 0) setAdding(Math.min(add, MAX_NEW_UNITS))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId])
 
   async function load(): Promise<Unit[] | null> {
-    const [loaded, people, loadedRepeats] = await Promise.all([
+    const [loaded, people, loadedRepeats, days] = await Promise.all([
       loadUnits(supabase, companyId!),
       supabase.from('clients').select('*').eq('company_id', companyId!).order('name'),
       loadRepeats(supabase, companyId!),
+      loadUsualDays(supabase, companyId!),
     ])
-    if (!loaded || people.error || !loadedRepeats) {
+    if (!loaded || people.error || !loadedRepeats || !days) {
       setLoadFailed(true)
       return null
     }
@@ -73,15 +80,17 @@ export default function UnitsPage() {
     setUnits(loaded)
     setCustomers(people.data)
     setRepeats(loadedRepeats)
+    setUsual(days)
     return loaded
   }
 
-  const overdue = useMemo(() => new Set((units ?? []).filter(u => daysOverdue(u, repeats) > 0).map(u => u.id)), [units, repeats])
+  const clocks = useMemo(() => clocksOf(units ?? [], repeats, usual?.days ?? 0), [units, repeats, usual])
   const fits: Record<Filter, (unit: Unit) => boolean> = {
     all: () => true,
     out: isOut,
     yard: inYard,
-    overdue: unit => overdue.has(unit.id),
+    soon: unit => clocks.get(unit.id)?.state === 'soon',
+    overdue: unit => clocks.get(unit.id)?.state === 'late',
     work: unit => unit.condition !== 'ok',
   }
 
@@ -106,12 +115,47 @@ export default function UnitsPage() {
       </Card>
     )
   }
-  if (!units) return <AppLoader />
+  if (!units || !usual) return <AppLoader />
 
   const wanted = search.trim().toLowerCase()
-  const matches = units.filter(fits[filter]).filter(u => !wanted || [u.number, u.customer_name, u.address].some(text => text?.toLowerCase().includes(wanted)))
-  const rows = showAll ? matches : matches.slice(0, SHOWN)
+  // A kind that is all gone would leave an empty page
+  const kinds = UNIT_KINDS.filter(value => units.some(unit => unit.kind === value))
+  const ofKind = kind === 'all' || !kinds.includes(kind) ? units : units.filter(unit => unit.kind === kind)
+  const matches = ofKind.filter(fits[filter]).filter(u => !wanted || [u.number, u.customer_name, u.address].some(text => text?.toLowerCase().includes(wanted)))
+  // The one that waited longest is the one to do first
+  if (filter === 'soon' || filter === 'overdue') matches.sort((a, b) => clocks.get(a.id)!.left - clocks.get(b.id)!.left)
+  const shown = (list: Unit[]) => (showAll ? list : list.slice(0, SHOWN))
+  const lost = matches.filter(unit => unit.condition === 'lost')
+  const columns = [
+    { key: 'out', label: t('unit.filter.out'), list: matches.filter(isOut) },
+    { key: 'yard', label: t('unit.filter.yard'), list: matches.filter(inYard) },
+    ...(lost.length > 0 ? [{ key: 'lost', label: t('unit.state.lost'), list: lost }] : []),
+  ]
   const noSpot = matches.filter(u => isOut(u) && u.lat === null).length
+
+  function row(unit: Unit) {
+    const clock = clocks.get(unit.id)
+    const state = unitState(unit)
+    return (
+      <Link key={unit.id} href={`${base}/${unit.id}`} className="flex items-center gap-3 rounded-control border border-line bg-white p-4 hover:bg-fill/50">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-lg font-semibold leading-snug text-ink">{unit.number}</p>
+          <p className="break-words text-[15px] text-muted">{[t(`unit.${unit.kind}`), unit.customer_name].filter(Boolean).join(' · ')}</p>
+          {unit.address && <p className="break-words text-[15px] text-muted">{unit.address}</p>}
+          {clock && <p className={`text-[15px] font-semibold ${clock.state === 'late' ? 'text-alert' : 'text-ink'}`}>{clockText(clock, t)}</p>}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          {clock && clock.state !== 'good' && <span className={`${chip} ${clockChip[clock.state]}`}>{t(clockWord[clock.state])}</span>}
+          {unit.condition !== 'ok' && <span className={`${chip} ${unitStateChip[state]}`}>{t(`unit.state.${state}`)}</span>}
+        </div>
+        <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
+      </Link>
+    )
+  }
+
+  const seeAll = (list: Unit[], className: string) => !showAll && list.length > SHOWN && (
+    <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} ${className}`}>{t('unit.seeAll').replace('{count}', String(list.length))}</button>
+  )
 
   return (
     <div>
@@ -138,44 +182,41 @@ export default function UnitsPage() {
                 key={value} type="button" aria-pressed={filter === value} onClick={() => { setFilter(value); setShowAll(false) }}
                 className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${filter === value ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-fill'}`}
               >
-                {t(`unit.filter.${value}`)} {units.filter(fits[value]).length}
+                {t(`unit.filter.${value}`)} {ofKind.filter(fits[value]).length}
               </button>
             ))}
           </div>
-          <div className="mb-5 flex gap-2.5">
-            <input type="search" value={search} onChange={e => { setSearch(e.target.value); setShowAll(false) }} aria-label={t('unit.searchAll')} placeholder={t('unit.searchAll')} className={`${field} min-w-0`} />
+          <div className="mb-5 flex flex-wrap gap-2.5">
+            <input type="search" value={search} onChange={e => { setSearch(e.target.value); setShowAll(false) }} aria-label={t('unit.searchAll')} placeholder={t('unit.searchAll')} className={`${field} !w-auto min-w-0 flex-[1_1_100%] sm:flex-1`} />
+            <select value={kinds.includes(kind as UnitKind) ? kind : 'all'} onChange={e => { setKind(e.target.value as UnitKind | 'all'); setShowAll(false) }} aria-label={t('unit.kind')} className={`${field} !w-auto min-w-0 flex-1 font-semibold sm:flex-none`}>
+              <option value="all">{t('unit.allKinds')}</option>
+              {kinds.map(value => <option key={value} value={value}>{t(`unit.${value}`)} ({units.filter(unit => unit.kind === value).length})</option>)}
+            </select>
             <button type="button" onClick={() => setView(view === 'list' ? 'map' : 'list')} className={`${outlineButton} shrink-0`}>{t(view === 'list' ? 'unit.map' : 'unit.list')}</button>
           </div>
 
           {view === 'map' && (
             <Card>
-              {matches.some(u => u.lat !== null) ? <UnitMap units={matches} base={base} overdue={overdue} className="h-[60vh] min-h-[320px]" /> : <p className="text-base text-muted">{t('unit.noSpots')}</p>}
+              {matches.some(u => u.lat !== null) ? <CityMap units={matches} base={base} clocks={clocks} className="h-[60vh] min-h-[320px]" /> : <p className="text-base text-muted">{t('unit.noSpots')}</p>}
               {noSpot > 0 && <p className="mt-3 text-[15px] text-muted">{t(noSpot === 1 ? 'unit.noSpotOne' : 'unit.noSpotCount').replace('{count}', String(noSpot))}</p>}
             </Card>
           )}
 
-          {view === 'list' && (
-            <div className="fill-grid">
-              {rows.length === 0 && <Card><p className="text-lg text-muted">{t('unit.noMatch')}</p></Card>}
-              {rows.map(unit => {
-                const state = unitState(unit)
-                return (
-                  <Link key={unit.id} href={`${base}/${unit.id}`} className="flex items-center gap-3 rounded-card border border-line bg-white p-4 hover:bg-fill/50">
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-lg font-semibold leading-snug text-ink">{unit.number}</p>
-                      <p className="break-words text-[15px] text-muted">{[t(`unit.${unit.kind}`), unit.customer_name].filter(Boolean).join(' · ')}</p>
-                      {unit.address && <p className="break-words text-[15px] text-muted">{unit.address}</p>}
-                    </div>
-                    {state === 'out' && overdue.has(unit.id)
-                      ? <span className={`${chip} bg-alert text-white`}>{t('unit.filter.overdue')}</span>
-                      : <span className={`${chip} ${unitStateChip[state]}`}>{t(`unit.state.${state}`)}</span>}
-                    <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
-                  </Link>
-                )
-              })}
-              {rows.length < matches.length && <button type="button" onClick={() => setShowAll(true)} className={`${outlineButton} col-span-full`}>{t('unit.seeAll').replace('{count}', String(matches.length))}</button>}
+          {view === 'list' && (matches.length === 0 ? <Card><p className="text-lg text-muted">{t('unit.noMatch')}</p></Card> : filter === 'all' ? (
+            <div className={`grid gap-4 md:grid-cols-2 md:items-start lg:gap-5 ${columns.length > 2 ? 'xl:grid-cols-3' : ''}`}>
+              {columns.map(({ key, label, list }) => (
+                <Card key={key} title={label} aside={<span className="text-base font-semibold text-muted">{list.length}</span>}>
+                  {list.length === 0 ? <p className="text-base text-muted">{t('unit.noneHere')}</p> : <div className="space-y-2.5">{shown(list).map(row)}</div>}
+                  {seeAll(list, 'mt-3 w-full')}
+                </Card>
+              ))}
             </div>
-          )}
+          ) : (
+            <div className="fill-grid">
+              {shown(matches).map(row)}
+              {seeAll(matches, 'col-span-full')}
+            </div>
+          ))}
         </>
       )}
 

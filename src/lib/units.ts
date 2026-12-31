@@ -22,6 +22,8 @@ export interface Unit {
   lng: number | null
   last_serviced_at: string | null
   is_active: boolean
+  /** Its own days between services. Null or missing when it follows repeat service or the usual. */
+  service_days?: number | null
   /** The code in its QR sticker. Missing until stickers are set up in the database. */
   qr_token?: string
   created_at: string
@@ -104,6 +106,17 @@ export async function undoUnits(supabase: Supabase, batch: string): Promise<'ok'
   const { error } = await supabase.rpc('undo_units', { p_batch: batch })
   if (!error) return 'ok'
   return error.message?.includes('unit_changed_since') ? 'changed' : 'failed'
+}
+
+const LETTERS: Record<string, UnitKind> = { s: 'standard', st: 'standard', std: 'standard', h: 'handwash', hw: 'handwash', a: 'ada', ada: 'ada', d: 'deluxe', dlx: 'deluxe', t: 'trailer', tr: 'trailer' }
+
+/** The letter on a unit's pin. */
+export const kindLetter: Record<UnitKind, string> = { standard: 'S', ada: 'A', handwash: 'H', deluxe: 'D', trailer: 'T', other: 'O' }
+
+/** Many companies start the number with the kind: S-101 is standard, H-12 is a hand wash. Null when the letters say nothing. */
+export function kindOfNumber(number: string): UnitKind | null {
+  const letters = number.trim().match(/^([a-z]+)[\s-]*\d/i)?.[1].toLowerCase()
+  return letters && Object.hasOwn(LETTERS, letters) ? LETTERS[letters] : null
 }
 
 export const MAX_NEW_UNITS = 500

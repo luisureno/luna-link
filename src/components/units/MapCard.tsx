@@ -8,20 +8,21 @@ import Link from 'next/link'
 import { BusinessForm } from '@/components/setup/BusinessForm'
 import { Card } from '@/components/ui/Card'
 import { useSpots } from '@/components/units/useSpots'
-import { UnitMap } from '@/components/units/UnitMap'
+import { CityMap } from '@/components/units/CityMap'
 import { BUSINESS_SAVED, loadBusiness, type Business } from '@/lib/business'
+import { countIn, type Clocks } from '@/lib/service-clock'
 import { inYard, isOut, type Unit } from '@/lib/units'
 
 interface MapCardProps {
   units: Unit[]
-  overdue: Set<string>
+  clocks: Clocks
   /** Where unit pages live, such as /dashboard/units. */
   base: string
   className?: string
 }
 
 /** The map on Today. Always there, even before the first unit is out. */
-export function MapCard({ units: loaded, overdue, base, className }: MapCardProps) {
+export function MapCard({ units: loaded, clocks, base, className }: MapCardProps) {
   const { profile } = useAuth()
   const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
@@ -52,13 +53,13 @@ export function MapCard({ units: loaded, overdue, base, className }: MapCardProp
       className={className}
       aside={business && <button type="button" onClick={() => setEditing(true)} className="shrink-0 py-1 text-base font-semibold text-ink underline underline-offset-4">{t(yard ? 'home.changeYard' : 'home.setYard')}</button>}
     >
-      <UnitMap units={out} base={base} overdue={overdue} yard={yard} scrollPast className="h-[300px] lg:h-[clamp(340px,50dvh,760px)]" />
+      <CityMap units={out} base={base} clocks={clocks} yard={yard} scrollPast className="h-[300px] lg:h-[clamp(340px,50dvh,760px)]" />
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
         {[
-          { label: t('unit.filter.out'), color: 'bg-ink', count: out.length },
-          { label: t('unit.filter.yard'), color: 'bg-ok', count: inYardCount },
-          { label: t('unit.filter.overdue'), color: 'bg-alert', count: overdue.size },
-          { label: t('unit.filter.work'), color: 'bg-accent', count: units.filter(u => u.condition !== 'ok').length },
+          { label: t('unit.filter.good'), color: 'bg-ok', count: countIn(clocks, 'good') },
+          { label: t('unit.filter.soon'), color: 'bg-accent', count: countIn(clocks, 'soon') },
+          { label: t('unit.filter.overdue'), color: 'bg-alert', count: countIn(clocks, 'late') },
+          { label: t('unit.filter.yard'), color: 'bg-ink', count: inYardCount },
         ].map(({ label, color, count }) => (
           <span key={label} className="inline-flex items-center gap-2">
             <span aria-hidden className={`h-3.5 w-3.5 rounded-full ${color}`} />
@@ -73,7 +74,7 @@ export function MapCard({ units: loaded, overdue, base, className }: MapCardProp
           <Link href={`${base}/${noSpot[0].id}?pin`} className="inline-block py-1 font-semibold text-ink underline underline-offset-4">{t('spot.put').replace('{number}', noSpot[0].number)}</Link>
         </p>
       )}
-      {editing && business && <BusinessForm business={business} onClose={() => setEditing(false)} />}
+      {editing && business && <BusinessForm yardOnly business={business} onClose={() => setEditing(false)} />}
     </Card>
   )
 }

@@ -1,13 +1,16 @@
 'use client'
 
-import { useEffect, useMemo , useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/context/AuthContext'
 import { primaryButton } from '@/components/ui/buttons'
+import { AddressFields } from '@/components/ui/AddressFields'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { field } from '@/components/trucks/styles'
+import { useLanguage } from '@/context/LanguageContext'
 import type { Client } from '@/types'
 import { AppLoader } from '@/components/AppLoader'
 
@@ -19,17 +22,29 @@ interface ClientForm {
   address: string
 }
 
+const digits = (text: string) => text.replace(/\D/g, '')
+
+/** Does a client have what was typed in their name, contact, phone, email or address? Phones match with or without dashes. */
+function matches(client: Client, search: string): boolean {
+  const wanted = search.trim().toLowerCase()
+  if (!wanted) return true
+  if ([client.name, client.contact_name, client.contact_phone, client.contact_email, client.address].some(text => text?.toLowerCase().includes(wanted))) return true
+  return /^[\d\s().+-]+$/.test(wanted) && digits(wanted).length >= 3 && digits(client.contact_phone ?? '').includes(digits(wanted))
+}
+
 export default function ClientsPage() {
   const { profile } = useAuth()
+  const { t } = useLanguage()
   const supabase = useMemo(() => createClient(), [])
   const [clients, setClients] = useState<Client[]>([])
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [deleting, setDeleting] = useState(false)
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ClientForm>()
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<ClientForm>()
 
   useEffect(() => {
     if (!profile?.company_id) return
@@ -61,14 +76,16 @@ export default function ClientsPage() {
     })
   }
 
+  const shown = clients.filter(client => matches(client, search))
+
   function toggleAll() {
-    setSelectedIds(prev => prev.size === clients.length ? new Set() : new Set(clients.map(c => c.id)))
+    setSelectedIds(prev => prev.size === shown.length ? new Set() : new Set(shown.map(c => c.id)))
   }
 
   async function deleteSelected() {
     if (selectedIds.size === 0) return
     const ids = Array.from(selectedIds)
-    const label = ids.length === 1 ? 'this customer' : `these ${ids.length} customers`
+    const label = ids.length === 1 ? 'this client' : `these ${ids.length} clients`
     if (!confirm(`Delete ${label}? This cannot be undone.`)) return
 
     setDeleting(true)
@@ -91,7 +108,7 @@ export default function ClientsPage() {
   return (
     <div>
       <PageHeader
-        title="Customers"
+        title="Clients"
         subtitle="People and companies you work for"
         action={
           selectedIds.size > 0 ? (
@@ -104,24 +121,34 @@ export default function ClientsPage() {
             </button>
           ) : (
             <button onClick={() => setShowModal(true)} className={primaryButton}>
-              <Plus size={22} /> Add customer
+              <Plus size={22} /> Add client
             </button>
           )
         }
       />
+
+      {clients.length > 0 && (
+        <input
+          type="search" value={search} aria-label={t('clients.search')} placeholder={t('clients.search')} className={`${field} mb-5`}
+          // Ticks are cleared too, so Delete never removes someone who is out of sight
+          onChange={e => { setSearch(e.target.value); setSelectedIds(new Set()) }}
+        />
+      )}
 
       <div className="@container bg-white border border-gray-200 rounded-card overflow-hidden">
         {loading ? (
           <div className="p-4 space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 bg-gray-200 rounded-control animate-pulse" />)}</div>
         ) : clients.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-gray-500 text-sm">No customers yet. Add your first one above.</p>
+            <p className="text-gray-500 text-sm">No clients yet. Add your first one above.</p>
           </div>
+        ) : shown.length === 0 ? (
+          <p className="p-8 text-center text-base text-muted">{t('clients.none')}</p>
         ) : (
           <>
             {/* Mobile cards */}
             <div className="@3xl:hidden divide-y divide-gray-100">
-              {clients.map(client => {
+              {shown.map(client => {
                 const checked = selectedIds.has(client.id)
                 return (
                   <label key={client.id} className={`flex items-start gap-3 p-4 cursor-pointer ${checked ? 'bg-gray-50' : ''}`}>
@@ -153,7 +180,7 @@ export default function ClientsPage() {
                     <th className="px-4 py-3 w-10">
                       <input
                         type="checkbox"
-                        checked={clients.length > 0 && selectedIds.size === clients.length}
+                        checked={shown.length > 0 && selectedIds.size === shown.length}
                         onChange={toggleAll}
                         aria-label="Select all"
                         className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
@@ -167,7 +194,7 @@ export default function ClientsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {clients.map(client => {
+                  {shown.map(client => {
                     const checked = selectedIds.has(client.id)
                     return (
                       <tr key={client.id} className={checked ? 'bg-gray-50' : 'hover:bg-gray-50'}>
@@ -196,7 +223,7 @@ export default function ClientsPage() {
       </div>
 
       {showModal && (
-        <Modal title="Add customer" onClose={() => setShowModal(false)}>
+        <Modal title="Add client" onClose={() => setShowModal(false)}>
           <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Company Name <span className="text-red-500">*</span></label>
@@ -215,14 +242,11 @@ export default function ClientsPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
               <input type="email" {...register('contact_email')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-              <input {...register('address')} className="w-full px-3 py-2.5 border border-gray-300 rounded-control text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900" />
-            </div>
+            <AddressFields id="client-address" label="Address" value={watch('address') ?? ''} onChange={address => setValue('address', address)} />
             <div className="flex gap-3 pt-2 pb-safe">
               <button type="button" onClick={() => setShowModal(false)} className="flex-1 min-h-11 py-2 border border-gray-300 rounded-control text-sm font-medium">Cancel</button>
               <button type="submit" disabled={submitting} className="flex-1 min-h-11 py-2 bg-ink text-white rounded-control text-sm font-medium disabled:opacity-50">
-                {submitting ? 'Saving...' : 'Add customer'}
+                {submitting ? 'Saving...' : 'Add client'}
               </button>
             </div>
           </form>

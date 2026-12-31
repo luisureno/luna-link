@@ -166,7 +166,7 @@ export default function InvoicesPage() {
         <div className="bg-white border border-gray-200 rounded-card mb-4 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-gray-900">What customers owe you</p>
+              <p className="text-sm font-semibold text-gray-900">What clients owe you</p>
               <p className="text-xs text-gray-500">{unpaid.length} unpaid invoice{unpaid.length !== 1 ? 's' : ''} · ${unpaid.reduce((s, i) => s + Number(i.total_amount ?? 0), 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total outstanding</p>
             </div>
           </div>

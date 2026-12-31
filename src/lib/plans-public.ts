@@ -18,13 +18,13 @@ export const PUBLIC_PLANS: PublicPlan[] = [
     id: 'solo',
     name: 'Solo',
     who: 'You own it, plan it and drive it.',
-    includes: ['Just you, one login', 'Office and driving in one place', 'Customers and invoices'],
+    includes: ['Just you, one login', 'Office and driving in one place', 'Clients, units and jobs'],
   },
   {
     id: 'starter',
     name: 'Starter',
     who: 'You have a few drivers.',
-    includes: ['Up to 5 drivers', 'Send jobs to each driver', 'See what is done today', 'Customers and invoices'],
+    includes: ['Up to 5 drivers', 'Send jobs to each driver', 'See what is done today', 'Clients, units and jobs'],
   },
   {
     id: 'fleet',

@@ -22,9 +22,9 @@ export async function POST(request: NextRequest) {
   const plan = PUBLIC_PLANS.find(p => p.id === body.plan)
   const company_name = text(body.company_name, 120)
   const contact_name = text(body.contact_name, 120)
-  const email = text(body.email, 200)
+  const email = text(body.email, 200).toLowerCase()
 
-  if (!plan) return Response.json({ error: 'Please pick a plan' }, { status: 400 })
+  if (!plan) return Response.json({ error: 'Pick who drives first.' }, { status: 400 })
   if (!company_name || !contact_name) return Response.json({ error: 'Please add your name and business name' }, { status: 400 })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: 'Please check your email address' }, { status: 400 })
 
@@ -32,6 +32,10 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
+  // Joining twice keeps the first spot. The answer is the same, so nobody can check who is on the list.
+  const { data: already, error: lookupError } = await adminClient.from('company_requests').select('id').eq('email', email).eq('status', 'new').limit(1)
+  if (!lookupError && already.length > 0) return Response.json({ ok: true })
+
   const { error } = await adminClient.from('company_requests').insert({
     company_name,
     contact_name,

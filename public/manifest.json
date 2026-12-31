@@ -1,7 +1,7 @@
 {
-  "name": "Boring Software",
-  "short_name": "Boring",
-  "description": "for boring businesses",
+  "name": "BOSS: Blackline Operations & Service System",
+  "short_name": "BOSS",
+  "description": "Boring business. Serious money.",
   "start_url": "/driver",
   "display": "standalone",
   "background_color": "#F6F6F4",

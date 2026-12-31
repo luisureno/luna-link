@@ -218,9 +218,9 @@ export default function RoutePage() {
       </div>
       </div>
 
-      {settingYard && business && <BusinessForm business={business} onClose={() => setSettingYard(false)} />}
+      {settingYard && business && <BusinessForm yardOnly business={business} onClose={() => setSettingYard(false)} />}
       {fixing && yard && <SpotForm name={fixing.clients?.name ?? fixing.client_name ?? t('stop.customer')} address={addressOf(fixing)} spot={spotOf(fixing)} near={yard} onClose={() => setFixing(null)} onSave={spot => fixSpot(fixing, spot)} />}
-      {adding && unitsNow && <AddUnits units={canAdd} overdue={unitsNow.overdue} onClose={() => setAdding(false)} onAdd={addUnits} />}
+      {adding && unitsNow && <AddUnits units={canAdd} clocks={unitsNow.clocks} onClose={() => setAdding(false)} onAdd={addUnits} />}
     </div>
   )
 }

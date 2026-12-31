@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { StreetBox } from '@/components/ui/StreetBox'
 import { field, fieldLabel } from '@/components/trucks/styles'
 import { useLanguage } from '@/context/LanguageContext'
 import { joinAddress, splitAddress, type Parts } from '@/lib/address'
@@ -33,11 +34,17 @@ export function AddressFields({ id, label, value, onChange }: AddressFieldsProps
     onChange(address)
   }
 
+  function pick(address: string) {
+    const { street, city, state } = splitAddress(address)
+    // An older address may have no city. Then keep what they typed.
+    change({ street, city: city || parts.city, state: state || parts.state })
+  }
+
   return (
     <div className="space-y-3">
       <div>
         <label htmlFor={id} className={fieldLabel}>{label}</label>
-        <input id={id} autoComplete="off" maxLength={200} placeholder={t('address.street')} className={field} value={parts.street} onChange={e => change({ street: e.target.value })} />
+        <StreetBox id={id} street={parts.street} town={[parts.city, parts.state].filter(Boolean).join(', ')} onType={street => change({ street })} onPick={pick} />
       </div>
       <div className="grid grid-cols-[3fr_2fr] gap-3">
         <div>

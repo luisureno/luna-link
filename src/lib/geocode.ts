@@ -1,4 +1,5 @@
 import { splitAddress } from '@/lib/address'
+import { streetSpot } from '@/lib/address-ideas'
 import { miles } from '@/lib/route'
 import type { Spot } from '@/lib/units'
 
@@ -96,5 +97,11 @@ export async function findClose(address: string, home: Spot | null): Promise<{ s
   if (house) return { spot: house, close: 'house' }
   if (!city) return null
   const town = [city, state].filter(Boolean).join(', ')
-  return (street ? await askSecond(address.slice(0, 200)) : null) ?? await askSecond(town)
+  const second = street ? await askSecond(address.slice(0, 200)) : null
+  if (second && second.close !== 'town') return second
+  // The list people pick from while typing knows some streets the others do not
+  const middle = second ?? await askSecond(town)
+  const listed = street ? await streetSpot(street, city, state, middle?.spot ?? null) : null
+  if (listed) return { spot: listed, close: 'street' }
+  return middle
 }

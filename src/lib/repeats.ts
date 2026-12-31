@@ -1,7 +1,6 @@
 import type { createClient } from '@/lib/supabase/client'
 import { localToday } from '@/lib/format'
 import { isMissingTable } from '@/lib/trucks'
-import { isOut, unitsAtJob, type Unit } from '@/lib/units'
 import type { JobFormValues } from '@/components/jobs/JobForm'
 
 type Supabase = ReturnType<typeof createClient>
@@ -93,21 +92,4 @@ export async function setRepeatActive(supabase: Supabase, id: string, active: bo
 /** "Every 2 weeks · Tue, Fri" */
 export function repeatSummary(repeat: RepeatJob, t: Translate): string {
   return `${t(`repeat.every${repeat.every_weeks}`)} · ${[...repeat.days].sort().map(day => t(`repeat.short${day}`)).join(', ')}`
-}
-
-/** When nobody set up repeat service, a week is the usual limit. */
-const USUAL_DAYS = 7
-
-/** How many days late a unit's service is. 0 when it is fine. */
-export function daysOverdue(unit: Unit, repeats: RepeatJob[]): number {
-  if (!isOut(unit)) return 0
-  const theirs = repeats.filter(r => r.is_active && unitsAtJob([unit], { clientId: r.client_id, customer: r.clients?.name ?? r.client_name, address: null }).length > 0)
-  const here = theirs.filter(r => r.address.trim().toLowerCase() === (unit.address ?? '').trim().toLowerCase())
-  const weeks = (here.length > 0 ? here : theirs).map(r => r.every_weeks)
-  const allowed = weeks.length > 0 ? Math.min(...weeks) * 7 : USUAL_DAYS
-
-  const last = new Date(Math.max(Date.parse(unit.out_since!), unit.last_serviced_at ? Date.parse(unit.last_serviced_at) : 0))
-  last.setHours(0, 0, 0, 0)
-  const days = Math.round((parseDay(localToday()).getTime() - last.getTime()) / 86400000)
-  return Math.max(0, days - allowed)
 }

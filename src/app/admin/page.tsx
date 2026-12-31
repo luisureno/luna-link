@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import { Copy, Check, ExternalLink, X } from 'lucide-react'
 import { InviteCompany } from '@/components/admin/InviteCompany'
+import { BRAND } from '@/lib/brand'
+import { formatDate } from '@/lib/format'
+import { smallButton } from '@/components/ui/buttons'
 import { PUBLIC_PLANS, type PublicPlanId } from '@/lib/plans-public'
 
 interface CompanyRequest {
@@ -93,6 +96,13 @@ export default function AdminPage() {
   return <AdminDashboard />
 }
 
+/** Opens your email with a note ready to finish. Nothing is sent until you press Send there. */
+function letInEmail(r: CompanyRequest) {
+  const subject = `You're in: your free spot on ${BRAND.name}`
+  const body = `Hi ${r.contact_name},\n\nIt's your turn! ${r.company_name} is one of the first to get ${BRAND.name}, for free.\n\nSet up your business here:\n[paste their invite link]\n\n${BRAND.name}\n${BRAND.tagline}`
+  return `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
 function AdminDashboard() {
   const [requests, setRequests] = useState<CompanyRequest[]>([])
   const [loading, setLoading] = useState(true)
@@ -107,11 +117,32 @@ function AdminDashboard() {
     setLoading(false)
   }
 
+  const [copied, setCopied] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  async function letIn(id: string) {
+    setProblem('')
+    const res = await fetch('/api/admin/requests', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status: 'let in' }) }).catch(() => null)
+    if (!res?.ok) return setProblem('That did not save. Please try again.')
+    loadRequests()
+  }
+
+  async function copyEmails(emails: string[]) {
+    try {
+      await navigator.clipboard.writeText(emails.join(', '))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      setProblem('Your browser did not allow copying.')
+    }
+  }
+
   useEffect(() => {
     loadRequests()
   }, [])
 
-  const pending = requests.filter(r => r.status === 'new')
+  // First to join is first in line
+  const pending = requests.filter(r => r.status === 'new').sort((a, b) => a.created_at.localeCompare(b.created_at))
   const done = requests.filter(r => r.status !== 'new')
 
   return (
@@ -120,7 +151,7 @@ function AdminDashboard() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Admin</h1>
-            <p className="text-sm text-gray-500">Onboard new companies and review access requests.</p>
+            <p className="text-sm text-gray-500">See who is on the waitlist and let companies in.</p>
           </div>
         </div>
 
@@ -130,34 +161,34 @@ function AdminDashboard() {
 
         {/* Pending requests */}
         <section className="mb-8">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">
-            Incoming requests {pending.length > 0 && <span className="ml-1 text-gray-500 font-normal">({pending.length})</span>}
-          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Waitlist {pending.length > 0 && <span className="ml-1 text-gray-500 font-normal">({pending.length})</span>}
+            </h2>
+            {pending.length > 0 && <button onClick={() => copyEmails(pending.map(r => r.email))} className={smallButton}>{copied ? 'Copied' : 'Copy all emails'}</button>}
+          </div>
+          {problem && <p role="alert" className="mb-3 text-base font-semibold text-alert">{problem}</p>}
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
             {loading ? (
               <div className="p-6 text-sm text-gray-500">Loading…</div>
             ) : pending.length === 0 ? (
-              <div className="p-8 text-center text-sm text-gray-500">No pending requests.</div>
+              <div className="p-8 text-center text-sm text-gray-500">Nobody is waiting yet. People who join on the home page show up here.</div>
             ) : (
               <div className="divide-y divide-gray-100">
-                {pending.map(r => (
-                  <div key={r.id} className="p-4 flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">{r.company_name}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {r.contact_name} · {r.email}
-                        {r.phone && ` · ${r.phone}`}
-                        {r.fleet_size && ` · ${r.fleet_size}`}
-                      </p>
-                      {r.notes && <p className="text-xs text-gray-600 mt-1.5 whitespace-pre-wrap">{r.notes}</p>}
-                      <p className="text-xs text-gray-400 mt-1.5">{new Date(r.created_at).toLocaleString()}</p>
+                {pending.map((r, i) => (
+                  <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-base font-bold text-white">{i + 1}</span>
+                    <div className="min-w-0 flex-[1_1_220px]">
+                      <p className="break-words text-base font-semibold text-gray-900">{r.company_name}</p>
+                      <p className="break-words text-sm text-gray-600">{[r.contact_name, r.email, r.phone].filter(Boolean).join(' · ')}</p>
+                      <p className="text-sm text-gray-600">{r.fleet_size && <><strong className="text-gray-900">{r.fleet_size}</strong> · </>}Joined {formatDate(r.created_at)}</p>
+                      {r.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{r.notes}</p>}
                     </div>
-                    <button
-                      onClick={() => setPrefill(r)}
-                      className="px-3 py-1.5 bg-[#1a1a1a] text-white text-xs rounded hover:bg-gray-800 whitespace-nowrap"
-                    >
-                      Onboard
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <a href={letInEmail(r)} className={smallButton}>Write email</a>
+                      <button onClick={() => letIn(r.id)} className={smallButton}>Mark as let in</button>
+                      <button onClick={() => setPrefill(r)} className={smallButton}>Make account</button>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal'
 import { outlineButton, primaryButton } from '@/components/ui/buttons'
 import { useLanguage } from '@/context/LanguageContext'
 import { splitAddress } from '@/lib/address'
-import type { Close } from '@/lib/geocode'
+import { findSpot } from '@/lib/find-spot'
 import type { Spot } from '@/lib/units'
 
 interface SpotFormProps {
@@ -43,11 +43,10 @@ export function SpotForm({ title, name, address, spot, near, onClose, onSave }: 
     if (!search.trim()) return
     setFinding(true)
     setAnswer(null)
-    const found: { spot: Spot | null; close?: Close } | null = await fetch('/api/find-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ address: search.trim() }) })
-      .then(response => (response.ok ? response.json() : null)).catch(() => null)
+    const found = await findSpot(search)
     setFinding(false)
-    const at = found?.spot
-    if (!at) return setAnswer('none')
+    if (!found) return setAnswer('none')
+    const at = found.spot
     if (found.close === 'street' || found.close === 'town') {
       // Close, but only a person can say which house
       setAnswer(found.close)

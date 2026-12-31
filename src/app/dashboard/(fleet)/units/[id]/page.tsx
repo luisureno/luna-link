@@ -24,7 +24,10 @@ import { UnitMap } from '@/components/units/UnitMap'
 import { formatDate, formatDateTime, mapsUrl } from '@/lib/format'
 import { currentSpot, recordUnits, undoUnits, unitState, unitStateChip, type Place, type Spot, type Unit, type UnitAction } from '@/lib/units'
 import { loadBusiness } from '@/lib/business'
-import { daysOverdue, loadRepeats, type RepeatJob } from '@/lib/repeats'
+import { loadRepeats, type RepeatJob } from '@/lib/repeats'
+import { clocksOf, loadUsualDays, type UsualDays } from '@/lib/service-clock'
+import { ClockCard } from '@/components/units/ClockCard'
+import { ServiceDaysForm } from '@/components/units/ServiceDaysForm'
 import { PHOTO_COLUMNS, photoLinks, removePhotos, type ServicePhoto } from '@/lib/photos'
 import type { Client } from '@/types'
 
@@ -50,10 +53,11 @@ export default function UnitPage() {
   const onMap = useSpots(useMemo(() => (saved ? [saved] : []), [saved]))
   const unit: Unit | null = onMap[0] ?? null
   const [events, setEvents] = useState<UnitEvent[]>([])
+  const [usual, setUsual] = useState<UsualDays | null>(null)
   const [repeats, setRepeats] = useState<RepeatJob[]>([])
   const [customers, setCustomers] = useState<Client[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
-  const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | 'pin' | null>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('pin') ? 'pin' : null))
+  const [open, setOpen] = useState<'edit' | 'place' | 'sticker' | 'pin' | 'days' | null>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('pin') ? 'pin' : null))
   const [yard, setYard] = useState<Spot | null>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<{ text: string; bad?: boolean; undo?: () => void; photoFor?: string } | null>(null)
@@ -68,6 +72,7 @@ export default function UnitPage() {
   const isDriver = profile?.role === 'driver'
   const base = isDriver ? '/driver/units' : accountType === 'solo' ? '/dashboard/solo/units' : '/dashboard/units'
   const out = !!unit?.out_since
+  const clocks = useMemo(() => clocksOf(onMap, repeats, usual?.days ?? 0), [onMap, repeats, usual])
 
   useEffect(() => {
     if (!companyId) return
@@ -79,13 +84,14 @@ export default function UnitPage() {
   }, [companyId, id])
 
   async function load() {
-    const [unitRes, eventsRes, customersRes, loadedRepeats] = await Promise.all([
+    const [unitRes, eventsRes, customersRes, loadedRepeats, days] = await Promise.all([
       supabase.from('units').select('*').eq('company_id', companyId!).eq('id', id).single(),
       supabase.from('unit_events').select('id, action, batch, dispatch_id, customer_name, address, created_at, users(full_name)').eq('unit_id', id).order('id', { ascending: false }).limit(HISTORY),
       supabase.from('clients').select('*').eq('company_id', companyId!).order('name'),
       loadRepeats(supabase, companyId!),
+      loadUsualDays(supabase, companyId!),
     ])
-    if (unitRes.error || eventsRes.error || customersRes.error || !loadedRepeats) {
+    if (unitRes.error || eventsRes.error || customersRes.error || !loadedRepeats || !days) {
       setLoadFailed(true)
       return
     }
@@ -95,6 +101,7 @@ export default function UnitPage() {
     await loadPhotos(eventsRes.data as unknown as UnitEvent[])
     setCustomers(customersRes.data)
     setRepeats(loadedRepeats)
+    setUsual(days)
   }
 
   async function loadPhotos(history: UnitEvent[]) {
@@ -191,7 +198,7 @@ export default function UnitPage() {
       </div>
     )
   }
-  if (!unit) return <AppLoader />
+  if (!unit || !usual) return <AppLoader />
 
   const placeForm = open === 'place' && <PlaceForm customers={customers} onClose={() => setOpen(null)} onSave={place => record('delivered', { place })} />
 
@@ -221,7 +228,7 @@ export default function UnitPage() {
 
   const state = unitState(unit)
   const servicePhoto = photoOf(events.find(e => e.action === 'serviced'))
-  const late = unit.is_active ? daysOverdue(unit, repeats) : 0
+  const clock = clocks.get(unit.id)
 
   return (
     <div>
@@ -261,6 +268,7 @@ export default function UnitPage() {
         <ProblemReports unitId={id} />
         <div className="space-y-4 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-4 lg:space-y-0">
         <div className="min-w-0 space-y-4">
+        {clock && <ClockCard clock={clock} onChange={!isDriver && usual.canChange ? () => setOpen('days') : undefined} />}
         <Card title={t('unit.whereNow')}>
           {out ? (
             <>
@@ -276,9 +284,8 @@ export default function UnitPage() {
               <img src={servicePhoto} alt={t('photo.last')} className="h-52 w-full object-cover" />
             </button>
           )}
-          {late > 0 && <p className="text-base font-semibold text-alert">{t(late === 1 ? 'unit.lateOne' : 'unit.lateDays').replace('{count}', String(late))}</p>}
           {out && unit.lat === null && <p className="mt-2 text-base font-semibold text-ink">{t('spot.none')}</p>}
-          {out && unit.lat !== null && <UnitMap units={onMap} base={base} className="mt-4 h-[240px] lg:h-[clamp(240px,40dvh,560px)]" />}
+          {out && unit.lat !== null && <UnitMap units={onMap} base={base} clocks={clocks} className="mt-4 h-[240px] lg:h-[clamp(240px,40dvh,560px)]" />}
           {out && unit.is_active && (
             <div className="mt-4 flex flex-wrap gap-3">
               <button onClick={() => record('picked_up')} disabled={saving} className={outlineButton}>{t('unit.backToYard')}</button>
@@ -338,6 +345,7 @@ export default function UnitPage() {
       {open === 'sticker' && <StickerForm units={onMap} onClose={() => setOpen(null)} />}
       {open === 'edit' && <UnitForm unit={unit} customers={customers} onClose={() => setOpen(null)} onSave={saveEdit} />}
       {placeForm}
+      {open === 'days' && clock && <ServiceDaysForm unit={{ id, own: clock.from === 'unit' }} days={clock.every} usual={usual.days} onClose={() => setOpen(null)} onSaved={async () => { setOpen(null); setNotice({ text: t('unit.saved') }); await load() }} />}
       {open === 'pin' && out && <SpotForm title={t('unit.whereOne')} name={[unit.number, unit.customer_name].filter(Boolean).join(' · ')} address={unit.address} spot={unit.lat === null || unit.lng === null ? null : { lat: unit.lat, lng: unit.lng }} near={yard} onClose={() => setOpen(null)} onSave={spot => record('spot', { spot })} />}
     </div>
   )

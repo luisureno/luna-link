@@ -16,6 +16,9 @@ import { AppLoader } from '@/components/AppLoader'
 import { primaryButton, smallButton } from '@/components/ui/buttons'
 import { canPlan, isLeft, needsPlan } from '@/lib/day-route'
 import { MapCard } from '@/components/units/MapCard'
+import { LatestActivity } from '@/components/today/LatestActivity'
+import { ReadyToRent } from '@/components/today/ReadyToRent'
+import { WeekAhead } from '@/components/today/WeekAhead'
 import { DayNumbers } from '@/components/today/DayNumbers'
 import { TodayHero, heroButton, heroSecond } from '@/components/today/TodayHero'
 import { useUnits } from '@/components/units/useUnits'
@@ -180,7 +183,9 @@ export default function DriverTodayPage() {
   const directions = next && directionsTo(next, addressOf(next))
   const headline = left.length > 0
     ? t(left.length === 1 ? 'today.stopLeft' : 'today.stopsLeft').replace('{count}', String(left.length))
-    : t(dispatches.length > 0 ? 'today.allDone' : 'today.nothing')
+    : dispatches.length > 0 ? t('today.allDone')
+    // Drivers have no buttons up there, so an empty day has to say so
+    : isSolo ? null : t('today.nothing')
 
   return (
     <div className="p-4 pb-28 md:p-6 md:pb-28 lg:px-10 lg:pt-9 space-y-4 lg:space-y-5">
@@ -259,6 +264,15 @@ export default function DriverTodayPage() {
 
       <TodayTruck checked={!!inspection} />
       {isSolo && <ProblemReports />}
+
+      {!trucking && isSolo && profile && unitsNow && <WeekAhead companyId={profile.company_id} {...unitsNow} base="/dashboard/solo" jobsHref="/dashboard/solo/jobs" />}
+
+      {!trucking && isSolo && profile && unitsNow && (
+        <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
+          <ReadyToRent units={unitsNow.units} base="/dashboard/solo" />
+          <LatestActivity companyId={profile.company_id} units={unitsNow.units} base="/dashboard/solo" className={unitsNow.units.length === 0 ? 'md:col-span-2' : ''} />
+        </div>
+      )}
 
       {/* Side by side on a wide screen. With no stops the map takes the whole row. */}
       <div className={`space-y-4 lg:gap-5 lg:space-y-0 ${unitsNow && dispatches.length > 0 ? 'lg:grid lg:grid-cols-[2fr_3fr] lg:items-start' : ''}`}>

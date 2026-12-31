@@ -1,9 +1,11 @@
 /** The product name people see. Change it here (and in public/manifest.json) to rename the app. */
 export const BRAND = {
-  name: 'Boring Software',
-  /** The word in the logo, drawn before the orange dot. */
-  wordmark: 'Boring',
-  tagline: 'for boring businesses',
+  name: 'BOSS',
+  /** The word in the logo. */
+  wordmark: 'BOSS',
+  /** What the letters stand for. */
+  fullName: 'Blackline Operations & Service System',
+  tagline: 'Boring business. Serious money.',
   supportEmail: 'luisangelmureno@gmail.com',
 } as const
 
@@ -17,7 +19,7 @@ export const SITE_URL = 'https://boring4bb.vercel.app'
  */
 export const OPEN_TO_PUBLIC: boolean = false
 
-/** Show "Ask for access" on the home page? Requests land on /admin; no account is made until you create it there. */
+/** Show the waitlist on the home page? Names land on /admin; no account is made until you create it there. */
 export const ACCEPTS_REQUESTS: boolean = true
 
 /** Is every plan free? When true, no price, card or cancel section shows, and free trials never run out. */

@@ -6,6 +6,7 @@ import { ClipboardList, Ellipsis, House, ReceiptText, Toilet, Users } from 'luci
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { BRAND } from '@/lib/brand'
+import { BrandMark } from '@/components/ui/BrandMark'
 import { Logo } from '@/components/ui/Logo'
 
 /** Words that only show while the strip is open. It opens over the page. */
@@ -60,13 +61,14 @@ export function Sidebar() {
         })}
       </nav>
 
-      <aside className="group/menu hidden md:flex w-(--sidebar) hover:w-(--sidebar-open) has-focus-visible:w-(--sidebar-open) hover:shadow-xl has-focus-visible:shadow-xl flex-shrink-0 bg-white border-r border-line overflow-x-hidden overflow-y-auto pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex-col h-dvh fixed left-0 top-0 z-[2000] transition-[width] duration-200 motion-reduce:transition-none">
+      <aside className="group/menu hidden md:flex w-(--sidebar) hover:w-(--sidebar-open) has-focus-visible:w-(--sidebar-open) hover:shadow-xl has-focus-visible:shadow-xl flex-shrink-0 bg-black text-white overflow-x-hidden overflow-y-auto pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex-col h-dvh fixed left-0 top-0 z-[2000] transition-[width] duration-200 motion-reduce:transition-none">
         <div className="pb-6">
-          <Link href={homeHref}>
-            <span className="flex h-8 items-end">
-              <Logo className="text-[15px] text-ink transition-[font-size] duration-200 group-hover/menu:text-[32px] group-has-focus-visible/menu:text-[32px]" />
+          <Link href={homeHref} className="flex items-center gap-3 pointer-coarse:justify-center">
+            <BrandMark className="h-12 w-12 shrink-0" />
+            <span className={`${whenOpen} pointer-coarse:sr-only`}>
+              <Logo className="text-[28px] text-white" />
+              <span className="mt-1 block w-32 whitespace-normal text-sm leading-tight text-white/70">{BRAND.fullName}</span>
             </span>
-            <p className={`mt-1.5 text-sm text-muted ${whenOpen}`}>{BRAND.tagline}</p>
           </Link>
         </div>
 
@@ -79,7 +81,7 @@ export function Sidebar() {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={`flex items-center gap-3.5 px-3 min-h-12 shrink-0 last:mt-auto rounded-control text-base font-semibold transition-colors pointer-coarse:flex-col pointer-coarse:justify-center pointer-coarse:gap-1 pointer-coarse:px-0 pointer-coarse:py-2 ${
-                  active ? 'bg-ink text-white' : 'text-ink hover:bg-fill'
+                  active ? 'bg-white text-ink' : 'text-white hover:bg-white/15'
                 }`}
               >
                 <Icon size={24} aria-hidden className="shrink-0" />
@@ -89,7 +91,7 @@ export function Sidebar() {
           })}
         </nav>
 
-        <p className={`px-2 pt-4 text-sm text-muted truncate ${whenOpen}`}>
+        <p className={`px-2 pt-4 text-sm text-white/70 truncate ${whenOpen}`}>
           {(profile as any)?.companies?.name ?? ''}
         </p>
       </aside>

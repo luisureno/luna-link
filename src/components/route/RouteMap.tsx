@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { useLanguage } from '@/context/LanguageContext'
-import { MAP_START, addStreets, pinIcon } from '@/lib/map'
+import { MAP_START, YARD_ICON, addStreets, pinIcon } from '@/lib/map'
 import type { Spot } from '@/lib/units'
 
 export interface RoutePin extends Spot {
@@ -13,7 +13,6 @@ export interface RoutePin extends Spot {
   done: boolean
 }
 
-const HOUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>'
 
 /** The day on a map: numbered stops, with a line from the yard and back. */
 export function RouteMap({ yard, pins }: { yard: Spot | null; pins: RoutePin[] }) {
@@ -34,7 +33,7 @@ export function RouteMap({ yard, pins }: { yard: Spot | null; pins: RoutePin[] }
         const home: [number, number] = [yard.lat, yard.lng]
         if (points.length > 0) L.polyline([home, ...points, home], { color: '#111111', weight: 3, dashArray: '6 7', opacity: 0.7 }).addTo(map)
         points.push(home)
-        L.marker(home, { icon: pinIcon(L, 'bg-ok', HOUSE), title: t('home.yard'), alt: t('home.yard') }).addTo(map)
+        L.marker(home, { icon: pinIcon(L, 'bg-ok', YARD_ICON), title: t('home.yard'), alt: t('home.yard') }).addTo(map)
       }
       for (const pin of pins) {
         const name = document.createElement('span')

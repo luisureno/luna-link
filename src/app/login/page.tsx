@@ -4,7 +4,7 @@ import { useState, useMemo  } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Logo } from '@/components/ui/Logo'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -54,7 +54,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center justify-center gap-2 mb-1 hover:opacity-70 transition-opacity">
-            <Logo className="text-4xl text-gray-900" />
+            <BrandLogo fullName />
           </Link>
           <p className="text-sm text-gray-500 mt-1">Sign in to your account</p>
         </div>

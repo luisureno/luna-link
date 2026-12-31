@@ -7,6 +7,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { BusinessCard } from '@/components/settings/BusinessCard'
 import { ChangePassword } from '@/components/settings/ChangePassword'
 import { ProfileCard } from '@/components/settings/ProfileCard'
+import { YardCard } from '@/components/settings/YardCard'
 import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { hasTrucking } from '@/lib/industry'
@@ -47,6 +48,7 @@ export default function MorePage() {
       <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
         <div className="min-w-0 space-y-3">
         <BusinessCard />
+        {!trucking && <YardCard />}
         <ProfileCard />
         </div>
         <div className="min-w-0 space-y-3">

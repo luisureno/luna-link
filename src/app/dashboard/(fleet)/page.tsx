@@ -11,13 +11,18 @@ import { SetupGuide } from '@/components/setup/SetupGuide'
 import { ProblemReports } from '@/components/units/ProblemReports'
 import { MapCard } from '@/components/units/MapCard'
 import { Card } from '@/components/ui/Card'
+import { LatestActivity } from '@/components/today/LatestActivity'
+import { ReadyToRent } from '@/components/today/ReadyToRent'
+import { WeekAhead } from '@/components/today/WeekAhead'
 import { TodayHero, heroButton, heroSecond } from '@/components/today/TodayHero'
+import { UNITS_CHANGED } from '@/components/units/useUnits'
 import { StopRow } from '@/components/ui/StopRow'
 import { primaryButton, smallButton } from '@/components/ui/buttons'
 import { formatTime, localToday, startOfToday } from '@/lib/format'
 import { byTime, isJobDone, labelStops } from '@/lib/stops'
 import { jobSummary } from '@/lib/jobs'
-import { daysOverdue, loadRepeats, makeRepeatJobs, type RepeatJob } from '@/lib/repeats'
+import { loadRepeats, makeRepeatJobs } from '@/lib/repeats'
+import { clocksOf, countIn, loadUsualDays, type Clocks } from '@/lib/service-clock'
 import { isMissingTable } from '@/lib/trucks'
 import { inYard, isOut, loadUnits, type Unit } from '@/lib/units'
 import type { AssignmentStatus, Dispatch } from '@/types'
@@ -43,20 +48,20 @@ interface Today {
   truckProblems: { id: string; name: string }[]
   openProblems: OpenProblem[]
   units: Unit[]
-  repeats: RepeatJob[]
+  clocks: Clocks
 }
 
 const STOPS_SHOWN = 4
 
-function SummaryCard({ label, value, note }: { label: string; value: string; note: string }) {
+function SummaryCard({ label, value, note, color }: { label: string; value: string; note: string; color: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-card border border-line bg-white p-5 @md:flex-col @md:p-4 @md:items-start @md:justify-start @md:gap-1.5 @3xl:p-5">
-      <p className="text-[15px] font-medium text-muted @md:order-1">
+    <div className={`flex items-center justify-between gap-4 rounded-card p-5 @md:flex-col @md:p-4 @md:items-start @md:justify-start @md:gap-1.5 @3xl:p-5 ${color}`}>
+      <p className="text-[15px] font-medium text-ink/75 @md:order-1">
         {label}
         <span className="block text-[15px] font-normal @md:hidden">{note}</span>
       </p>
       <p className="shrink-0 text-[28px] font-bold leading-[1.1] tracking-[-0.8px] text-ink @md:order-2 @3xl:text-[34px]">{value}</p>
-      <p className="hidden text-[15px] text-muted @md:order-3 @md:block">{note}</p>
+      <p className="hidden text-[15px] text-ink/75 @md:order-3 @md:block">{note}</p>
     </div>
   )
 }
@@ -83,10 +88,12 @@ export default function TodayPage() {
     // Also catch up when someone comes back to this tab
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener(UNITS_CHANGED, load)
 
     return () => {
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener(UNITS_CHANGED, load)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId])
@@ -97,7 +104,7 @@ export default function TodayPage() {
     const countTickets = (status: string) =>
       supabase.from('load_tickets').select('id', { count: 'exact', head: true }).eq('company_id', companyId!).eq('status', status)
 
-    const [jobsRes, ticketsRes, reviewRes, billRes, problemsRes, openRes, units, repeats] = await Promise.all([
+    const [jobsRes, ticketsRes, reviewRes, billRes, problemsRes, openRes, units, repeats, usual] = await Promise.all([
       supabase.from('dispatches').select('*, clients(name), dispatch_assignments(status)').eq('company_id', companyId!).eq('scheduled_date', localToday()).neq('status', 'cancelled'),
       supabase.from('load_tickets').select('dispatch_id').eq('company_id', companyId!).gte('submitted_at', since).not('dispatch_id', 'is', null),
       countTickets('submitted'),
@@ -106,9 +113,10 @@ export default function TodayPage() {
       supabase.from('truck_problems').select('truck_id, kind, title, trucks(name, is_active)').eq('company_id', companyId!).is('fixed_at', null).order('created_at'),
       loadUnits(supabase, companyId!),
       loadRepeats(supabase, companyId!),
+      loadUsualDays(supabase, companyId!),
     ])
 
-    if ([jobsRes, ticketsRes, reviewRes, billRes, problemsRes].some(r => r.error) || (openRes.error && !isMissingTable(openRes.error)) || !units || !repeats) {
+    if ([jobsRes, ticketsRes, reviewRes, billRes, problemsRes].some(r => r.error) || (openRes.error && !isMissingTable(openRes.error)) || !units || !repeats || !usual) {
       setFailed(true)
       return
     }
@@ -122,12 +130,11 @@ export default function TodayPage() {
       truckProblems: (problemsRes.data ?? []).filter((row: any) => !row.truck_id).map((row: any) => ({ id: row.id, name: row.users?.full_name ?? '' })),
       openProblems: ((openRes.data ?? []) as unknown as OpenProblem[]).filter(p => p.trucks?.is_active),
       units,
-      repeats,
+      clocks: clocksOf(units, repeats, usual.days),
     })
   }
 
   const outUnits = useMemo(() => today?.units.filter(isOut) ?? [], [today])
-  const overdue = useMemo(() => new Set(outUnits.filter(u => daysOverdue(u, today!.repeats) > 0).map(u => u.id)), [outUnits, today])
 
   if (failed && !today) {
     return (
@@ -139,7 +146,8 @@ export default function TodayPage() {
   }
   if (!today) return <AppLoader />
 
-  const { jobs, startedJobIds, toReview, toBill, truckProblems, openProblems, units } = today
+  const { jobs, startedJobIds, toReview, toBill, truckProblems, openProblems, units, clocks } = today
+  const late = countIn(clocks, 'late')
   const done = jobs.filter(isJobDone).length
   const left = jobs.length - done
   const stops = labelStops(jobs, isJobDone, job => startedJobIds.has(job.id))
@@ -160,7 +168,7 @@ export default function TodayPage() {
   })
 
   const alerts = [
-    ...(overdue.size > 0 ? [{ id: 'overdue', text: t(overdue.size === 1 ? 'unit.overdueOne' : 'unit.overdueMany').replace('{count}', String(overdue.size)), action: t('home.open'), href: '/dashboard/units?overdue=1' }] : []),
+    ...(late > 0 ? [{ id: 'overdue', text: t(late === 1 ? 'unit.overdueOne' : 'unit.overdueMany').replace('{count}', String(late)), action: t('home.open'), href: '/dashboard/units?overdue=1' }] : []),
     ...truckAlerts,
     ...(hasTrucking(industry) ? [
       ...truckProblems.map(p => ({ id: p.id, text: t('home.alertCheck').replace('{name}', p.name), action: t('home.open'), href: '/dashboard/activity' })),
@@ -174,7 +182,7 @@ export default function TodayPage() {
   return (
     <div>
       <div className="space-y-4 md:space-y-5">
-        <TodayHero headline={jobs.length === 0 ? t('today.nothing') : left === 0 ? t('today.allDone') : t(left === 1 ? 'today.jobLeft' : 'today.jobsLeft').replace('{count}', String(left))}>
+        <TodayHero headline={jobs.length === 0 ? null : left === 0 ? t('today.allDone') : t(left === 1 ? 'today.jobLeft' : 'today.jobsLeft').replace('{count}', String(left))}>
           <Link href="/dashboard/dispatch?new=1" className={heroButton}>{t('home.newJob')}</Link>
           <Link href="/dashboard/units" className={heroSecond}>{t('home.scan')}</Link>
         </TodayHero>
@@ -186,18 +194,29 @@ export default function TodayPage() {
               label={t('home.jobsToday')}
               value={jobs.length === 0 ? '0' : t('home.ofTotal').replace('{done}', String(done)).replace('{total}', String(jobs.length))}
               note={jobsNote}
+              color="bg-next"
             />
-            <SummaryCard label={t('home.unitsOut')} value={units.length === 0 ? '–' : String(outUnits.length)} note={units.length === 0 ? t('home.unitsNone') : t('home.unitsInYard').replace('{count}', String(units.filter(inYard).length))} />
+            <SummaryCard color="bg-blue-soft" label={t('home.unitsOut')} value={units.length === 0 ? '–' : String(outUnits.length)} note={units.length === 0 ? t('home.unitsNone') : t('home.unitsInYard').replace('{count}', String(units.filter(inYard).length))} />
             <SummaryCard
               label={t('home.needsAttention')}
               value={String(alerts.length)}
+              color={alerts.length > 0 ? 'bg-alert-soft' : 'bg-ok-soft'}
               note={t(alerts.length > 0 ? 'home.attentionNote' : 'home.nothingWaiting')}
             />
           </div>
         </div>
 
+        {!hasTrucking(industry) && companyId && <WeekAhead companyId={companyId} units={units} clocks={clocks} base="/dashboard" jobsHref="/dashboard/dispatch" />}
+
+        {!hasTrucking(industry) && companyId && (
+          <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
+            <ReadyToRent units={units} base="/dashboard" />
+            <LatestActivity companyId={companyId} units={units} base="/dashboard" className={units.length === 0 ? 'md:col-span-2' : ''} />
+          </div>
+        )}
+
         <div className="flex flex-wrap items-start gap-5">
-          <MapCard units={units} overdue={overdue} base="/dashboard/units" className="flex-[999_1_440px]" />
+          <MapCard units={units} clocks={clocks} base="/dashboard/units" className="flex-[999_1_440px]" />
 
           <Card
             title={t('home.nextStops')}

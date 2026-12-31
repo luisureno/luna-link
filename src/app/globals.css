@@ -21,7 +21,7 @@
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* Boring Software look: black and white, orange as a small accent only (never white text on it). */
+/* BOSS look: black and white, orange as a small accent only (never white text on it). */
 @theme {
   --color-page: #F6F6F4;
   --color-line: #E4E4E0;
@@ -32,6 +32,12 @@
   --color-accent-dark: #A8481F;
   --color-next: #FBE3D6;
   --color-next-ink: #7A2E0E;
+  /* Soft backgrounds behind black text. Green is good or ready, orange (next) is coming up, red is late, blue and sand say nothing by themselves. */
+  --color-ok-soft: #DDF0E3;
+  --color-alert-soft: #FADFDB;
+  --color-blue-soft: #DEE9F8;
+  --color-blue-ink: #24508A;
+  --color-sand: #F4EAD5;
   --color-ok: #157347;
   --color-alert: #B42318;
 
@@ -74,6 +80,16 @@ select {
   color: #111111;
   caret-color: #111111;
   background-color: #ffffff;
+}
+
+/* Every dropdown: our own arrow, with room between it and the edge. The browser's own sits right on the edge. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  text-overflow: ellipsis;
 }
 
 input::placeholder,
@@ -138,3 +154,24 @@ input[type="reset"] {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* Home page motion. Browsers without scroll animations, and people who ask for less movement, just see the page. */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade-in 350ms ease-out; }
+
+  @supports (animation-timeline: view()) {
+    .rise-in {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 220px;
+    }
+    .grow-in {
+      animation: grow-in linear both;
+      animation-timeline: scroll();
+      animation-range: 0 320px;
+    }
+  }
+}
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(36px); } }
+@keyframes grow-in { from { transform: scale(0.93); } }

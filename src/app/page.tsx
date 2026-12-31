@@ -1,92 +1,106 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Inter } from 'next/font/google'
-import { ACCEPTS_REQUESTS, BRAND } from '@/lib/brand'
-import { Plans } from '@/components/home/Plans'
+import { Demo } from '@/components/home/Demo'
+import { DemoTabs } from '@/components/home/DemoTabs'
+import { Waitlist } from '@/components/home/Waitlist'
+import { BrandMark } from '@/components/ui/BrandMark'
 import { Logo } from '@/components/ui/Logo'
+import { ACCEPTS_REQUESTS, BRAND } from '@/lib/brand'
 
-const inter = Inter({ subsets: ['latin'] })
+export const metadata: Metadata = { title: `${BRAND.name} · ${BRAND.tagline}`, description: `${BRAND.fullName}. Simple software for porta potty rentals: your units, jobs, routes and clients in one place.` }
 
-const FEATURES = [
-  { title: 'Know where every unit is', text: 'See which units are out, which are in the yard, and which need a repair.' },
-  { title: 'Give drivers a clear list', text: 'Today’s stops in order, with directions, a call button and a photo when the work is done.' },
-  { title: 'Scan a unit to log it', text: 'Point a phone at the sticker. The service date and location save themselves.' },
-  { title: 'Bill for the work you did', text: 'Rentals and finished services go straight onto the invoice.' },
+// Everything on this page must already work in the app. No made-up reviews, customers or numbers.
+
+const QUESTIONS = [
+  { ask: 'What happens when I join the waitlist?', answer: 'You get a spot in line. When it’s your turn we email you a link to set up your business, and you start for free.' },
+  { ask: 'Do I need to download anything?', answer: 'No. It opens in the browser on your phone, tablet or computer.' },
+  { ask: 'What if it’s just me?', answer: 'Then it’s all in one place for you: the office and the driving, with one login.' },
+  { ask: 'What does a stranger see if they scan a unit?', answer: 'Only its number, your business name, and when it was last serviced, with a photo if there is one. Never the client or the address.' },
+  { ask: 'Can I send invoices with it?', answer: 'Not yet. That’s what we’re building next.' },
 ]
 
-const STOPS = [
-  { name: 'Sample Event Rentals', job: 'Drop off · 6 units', status: 'On site', chip: 'bg-[#111111] text-white' },
-  { name: 'Sample Builders', job: 'Service · 8 units', status: 'Next', chip: 'bg-[#FBE3D6] text-[#7A2E0E]' },
-  { name: 'Sample Farm Supply', job: 'Pick up · 4 units', status: 'Later', chip: 'bg-[#EFEFEB] text-[#111111]' },
-]
+const wrap = 'mx-auto max-w-6xl px-5 md:px-8'
+const heading = 'text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-balance md:text-[34px]'
+const button = 'inline-flex min-h-12 items-center justify-center rounded-control px-7 text-base font-bold'
+const ring = 'focus:outline-none focus-visible:ring-4 focus-visible:ring-accent'
 
 // /dashboard sends signed-out visitors to login, and everyone else to their own start screen.
 const APP_HREF = '/dashboard'
 
 export default function HomePage() {
   return (
-    <div className={`${inter.className} min-h-screen bg-[#F6F6F4] text-[17px] leading-normal text-[#111111]`}>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-        <div>
-          <Logo className="text-[34px]" />
-          <p className="mt-1 text-sm text-[#555555]">{BRAND.tagline}</p>
-        </div>
-        <div className="flex items-center gap-1">
-          {ACCEPTS_REQUESTS && <a href="#plans" className="inline-flex min-h-11 items-center px-3 text-base font-semibold sm:px-4">Plans</a>}
-          <Link href={APP_HREF} className="inline-flex min-h-11 items-center rounded-control border border-[#D0D0CB] bg-white px-5 text-base font-semibold">
-            Log in
+    <div className="min-h-screen bg-page text-[17px] leading-normal text-ink">
+      {/* No bar of its own: it is part of the black top and scrolls away with it */}
+      <header className="bg-black text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-6 pt-5 md:px-8 md:pt-8 lg:px-12">
+          <Link href="/" className={`flex items-center rounded-control ${ring}`}>
+            {/* The mark has black space around it, so pull it back to line up with the page edge */}
+            <BrandMark className="-ml-[7px] h-16 w-16 shrink-0" />
+            <Logo className="text-[24px] sm:text-[26px]" />
           </Link>
+          <nav className="flex shrink-0 items-center gap-1 text-base font-semibold">
+            <a href="#demos" className={`hidden min-h-11 items-center rounded-control px-4 hover:bg-white/15 md:inline-flex ${ring}`}>See it work</a>
+            {ACCEPTS_REQUESTS && <a href="#waitlist" className={`hidden min-h-11 items-center rounded-control px-4 hover:bg-white/15 md:inline-flex ${ring}`}>Join the waitlist</a>}
+            <a href="#questions" className={`hidden min-h-11 items-center rounded-control px-4 hover:bg-white/15 md:inline-flex ${ring}`}>Questions</a>
+            <Link href={APP_HREF} className={`ml-2 inline-flex min-h-11 items-center rounded-control border-2 border-white/40 px-5 hover:border-white hover:bg-white/15 ${ring}`}>Log in</Link>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 pb-20 md:px-8">
-        <section className="grid items-center gap-10 py-10 md:grid-cols-2 md:py-20">
-          <div>
-            <span aria-hidden className="mb-6 block h-[5px] w-7 rounded-full bg-[#DB6230]" />
-            <h1 className="text-[42px] font-extrabold leading-[1.05] tracking-[-0.03em] md:text-[60px]">
-              Porta potty rentals, kept simple.
-            </h1>
-            <p className="mt-5 max-w-md text-xl text-[#555555]">
-              One place for your units, your stops and your invoices. Big buttons, plain words, nothing extra.
-            </p>
-            <Link href={APP_HREF} className="mt-8 flex min-h-12 w-full items-center justify-center rounded-control bg-[#111111] px-8 text-lg font-semibold text-white sm:inline-flex sm:w-auto">
-              Open the app
-            </Link>
+      <main>
+        {/* The demo sits half on the black and half on the page */}
+        <section className="bg-[linear-gradient(#000_calc(100%-140px),var(--color-page)_calc(100%-140px))] pt-10 text-white md:pt-14">
+          <div className={`${wrap} flex flex-col items-center text-center`}>
+            <p className="mb-3 text-base font-semibold text-balance text-white/80">{BRAND.fullName}</p>
+            <h1 className="max-w-4xl text-[36px] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance md:text-[52px]">{BRAND.tagline}</h1>
+            <p className="mt-4 max-w-xl text-lg text-balance text-white/80">Simple software for porta potty rentals. Know where every unit is, and which one needs you next.</p>
+            <div className="mt-6 flex w-full flex-col sm:w-auto">
+              {ACCEPTS_REQUESTS
+                ? <a href="#waitlist" className={`${button} bg-accent text-ink hover:bg-[#E9773F] ${ring}`}>Join the waitlist</a>
+                : <Link href={APP_HREF} className={`${button} bg-accent text-ink hover:bg-[#E9773F] ${ring}`}>Open the app</Link>}
+            </div>
+            <Demo wide clip="office" about="The Today page on a computer: a day of the week, then a map of every unit" className="grow-in mt-10 max-w-4xl !border-[#3A3A38]" />
           </div>
+        </section>
 
-          <div className="rounded-card border border-[#E4E4E0] bg-white p-5 md:p-7">
-            <h2 className="text-2xl font-bold tracking-tight">Next stops</h2>
-            <p className="text-base text-[#555555]">Example</p>
-            <ul className="mt-4 space-y-3">
-              {STOPS.map(stop => (
-                <li key={stop.name} className="flex items-center justify-between gap-3 rounded-control border border-[#E4E4E0] px-4 py-3.5">
-                  <div>
-                    <p className="text-lg font-bold leading-snug">{stop.name}</p>
-                    <p className="text-base text-[#555555]">{stop.job}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ${stop.chip}`}>{stop.status}</span>
-                </li>
+        <section id="demos" className={`${wrap} rise-in py-16 md:py-20`}>
+          <h2 className={`${heading} text-center`}>Software shouldn’t be hard to figure out</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-muted">So we kept it simple: big buttons, plain words, and only what you need. This is the real app, so see for yourself.</p>
+          <DemoTabs />
+          <p className="mx-auto mt-14 max-w-2xl text-center text-muted"><strong className="text-ink">Also inside:</strong> repeat service, photos of the work, truck checks, directions, and everything in English and Spanish.</p>
+        </section>
+
+        <section className="bg-sand">
+          <div className={`${wrap} rise-in grid items-center gap-12 py-16 md:grid-cols-2 md:py-20`}>
+            <div className="text-center md:text-left">
+              <h2 className={heading}>Drivers see their stops. That’s it.</h2>
+              <p className="mt-3 text-ink/75">Where to go, what to do, and a button when it’s done. Your client list, jobs and billing stay in the office.</p>
+            </div>
+            <Demo clip="driver" about="A driver’s phone: opening today’s stop, then finishing it" className="mx-auto" />
+          </div>
+        </section>
+
+        {ACCEPTS_REQUESTS && <section id="waitlist" className="bg-black text-white"><div className={`${wrap} rise-in py-16 md:py-20`}><Waitlist /></div></section>}
+
+        <section id="questions">
+          <div className="rise-in mx-auto max-w-3xl px-5 py-16 md:px-8 md:py-20">
+            <h2 className={`${heading} text-center`}>Questions</h2>
+            <div className="mt-8 divide-y divide-line rounded-card border border-line bg-white px-5 md:px-6">
+              {QUESTIONS.map(({ ask, answer }) => (
+                <details key={ask} className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+                    {ask}<span aria-hidden className="text-2xl font-normal text-muted transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="pb-5 text-muted">{answer}</p>
+                </details>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
-
-        <section>
-          <h2 className="text-[32px] font-extrabold tracking-[-0.02em]">What we’re building</h2>
-          <dl className="mt-6 divide-y divide-[#E4E4E0] rounded-card border border-[#E4E4E0] bg-white px-5 md:px-8">
-            {FEATURES.map(feature => (
-              <div key={feature.title} className="grid gap-1 py-6 md:grid-cols-2 md:gap-8">
-                <dt className="text-xl font-bold">{feature.title}</dt>
-                <dd className="text-lg text-[#555555]">{feature.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {ACCEPTS_REQUESTS && <div className="mt-16"><Plans /></div>}
       </main>
 
-      <footer className="border-t border-[#E4E4E0] px-5 py-8 text-center text-base text-[#555555]">
-        © {new Date().getFullYear()} {BRAND.name}
+      <footer className="bg-black px-5 py-8 text-center text-base text-white/75">
+        © {new Date().getFullYear()} {BRAND.name} · Maps © OpenStreetMap
       </footer>
     </div>
   )
