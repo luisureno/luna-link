@@ -48,8 +48,8 @@ export default function HomePage() {
       </header>
 
       <main>
-        {/* The demo sits half on the black and half on the page */}
-        <section className="bg-[linear-gradient(#000_calc(100%-140px),var(--color-page)_calc(100%-140px))] pt-10 text-white md:pt-14">
+        {/* The demo sits half on the black and half on the page. Pulled up 1px so no line shows under the menu. */}
+        <section className="-mt-px bg-[linear-gradient(#000_calc(100%-140px),var(--color-page)_calc(100%-140px))] pt-10 text-white md:pt-14">
           <div className={`${wrap} flex flex-col items-center text-center`}>
             <p className="mb-3 text-base font-semibold text-balance text-white/80">{BRAND.fullName}</p>
             <h1 className="max-w-4xl text-[36px] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance md:text-[52px]">{BRAND.tagline}</h1>
